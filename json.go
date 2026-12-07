@@ -56,6 +56,24 @@ func (okv jsonOrderedKeyVal) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+func jsonFieldValue(value any) (any, error) {
+	data, ok := value.([]byte)
+	if !ok {
+		return fieldValue(value)
+	}
+
+	var nested any
+	if !json.Valid(data) {
+		// Preserve the syntax error for invalid or trailing JSON.
+		return nil, json.Unmarshal(data, &nested)
+	}
+	// Keep nested integers intact when the outer value is marshaled.
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	err := dec.Decode(&nested)
+	return nested, err
+}
+
 // JSON generates an object or an array of objects in json format.
 // A nil JSONOptions returns a randomly structured JSON.
 func JSON(jo *JSONOptions) ([]byte, error) { return jsonFunc(GlobalFaker, jo) }
@@ -106,18 +124,7 @@ func jsonFunc(f *Faker, jo *JSONOptions) ([]byte, error) {
 				return nil, err
 			}
 
-			if _, ok := value.([]byte); ok {
-				// If it's a slice, unmarshal it into an interface
-				var val any
-				err := json.Unmarshal(value.([]byte), &val)
-				if err != nil {
-					return nil, err
-				}
-				value = val
-			}
-
-			// An error is written as its message instead of {}
-			value, err = fieldValue(value)
+			value, err = jsonFieldValue(value)
 			if err != nil {
 				return nil, err
 			}
@@ -164,18 +171,7 @@ func jsonFunc(f *Faker, jo *JSONOptions) ([]byte, error) {
 					return nil, err
 				}
 
-				if _, ok := value.([]byte); ok {
-					// If it's a slice, unmarshal it into an interface
-					var val any
-					err := json.Unmarshal(value.([]byte), &val)
-					if err != nil {
-						return nil, err
-					}
-					value = val
-				}
-
-				// An error is written as its message instead of {}
-				value, err = fieldValue(value)
+				value, err = jsonFieldValue(value)
 				if err != nil {
 					return nil, err
 				}

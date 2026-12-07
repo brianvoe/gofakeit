@@ -311,6 +311,27 @@ func TestJSONArrayLookupWithSubJSON(t *testing.T) {
 	}
 }
 
+func TestJSONNestedUint64(t *testing.T) {
+	fields := []Field{{Name: "record", Function: "json", Params: MapParams{
+		"type":   {"object"},
+		"fields": {`{"name":"id","function":"uint64"}`},
+	}}}
+	want := fmt.Sprintf(`{"record":{"id":%d}}`, New(11).Uint64())
+	for _, typ := range []string{"object", "array"} {
+		got, err := New(11).JSON(&JSONOptions{Type: typ, RowCount: 1, Fields: fields})
+		if err != nil {
+			t.Fatal(err)
+		}
+		expected := want
+		if typ == "array" {
+			expected = "[" + want + "]"
+		}
+		if string(got) != expected {
+			t.Errorf("%s: got %s, want %s", typ, got, expected)
+		}
+	}
+}
+
 func TestJSONNoType(t *testing.T) {
 	Seed(11)
 
