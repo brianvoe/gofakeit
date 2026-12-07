@@ -23,6 +23,12 @@ func TestJSONMarshalErrors(t *testing.T) {
 		value any
 		check func(*testing.T, error)
 	}{
+		{"trailing_json", []byte(`{"id":1} {"id":2}`), func(t *testing.T, err error) {
+			var target *json.SyntaxError
+			if !errors.As(err, &target) {
+				t.Fatalf("error = %v, want SyntaxError", err)
+			}
+		}},
 		{"unsupported_type", make(chan int), func(t *testing.T, err error) {
 			var target *json.UnsupportedTypeError
 			if !errors.As(err, &target) {
