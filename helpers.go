@@ -102,6 +102,34 @@ func replaceWithHexLetters(f *Faker, str string) string {
 }
 
 // Generate random lowercase ASCII letter
+// replaceWithNumbersAndLetters is replaceWithNumbers then replaceWithLetters,
+// with one copy of str and no copy when str has no # or ?.
+func replaceWithNumbersAndLetters(f *Faker, str string) string {
+	start := 0
+	for start < len(str) && str[start] != hashtag && str[start] != questionmark {
+		start++
+	}
+	if start == len(str) {
+		return str
+	}
+	bytestr := []byte(str)
+	for i := start; i < len(bytestr); i++ {
+		if bytestr[i] == hashtag {
+			bytestr[i] = byte(randDigit(f))
+		}
+	}
+	if str[0] == hashtag && bytestr[0] == '0' {
+		bytestr[0] = byte(f.IntN(8)+1) + '0'
+	}
+	for i := start; i < len(bytestr); i++ {
+		if bytestr[i] == questionmark {
+			bytestr[i] = byte(randLetter(f))
+		}
+	}
+
+	return string(bytestr)
+}
+
 func randLetter(f *Faker) rune {
 	allLetters := upperStr + lowerStr
 	return rune(allLetters[f.IntN(len(allLetters))])
