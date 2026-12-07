@@ -44,8 +44,7 @@ func (f *Faker) Generate(dataVal string) (string, error) { return generate(f, da
 
 func generate(f *Faker, dataVal string) (string, error) {
 	// Replace # with numbers and ? with letters
-	dataVal = replaceWithNumbers(f, dataVal)
-	dataVal = replaceWithLetters(f, dataVal)
+	dataVal = replaceWithNumbersAndLetters(f, dataVal)
 
 	// Check if string has any replaceable values
 	if !strings.Contains(dataVal, "{") {
@@ -127,7 +126,11 @@ func generate(f *Faker, dataVal string) (string, error) {
 			}
 
 			// Write the generated value
-			result.WriteString(fmt.Sprintf("%v", fValue))
+			if s, ok := fValue.(string); ok {
+				result.WriteString(s)
+			} else {
+				result.WriteString(fmt.Sprintf("%v", fValue))
+			}
 			i = end + 1
 		} else {
 			// Not a valid function, keep the braces

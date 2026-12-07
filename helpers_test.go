@@ -306,6 +306,19 @@ func TestReplaceWithLetters(t *testing.T) {
 	}
 }
 
+func TestReplaceWithNumbersAndLetters(t *testing.T) {
+	for _, in := range []string{"", "abc", "#", "?", "#?", "?#", "###-???", "a#b?c", "#界?世#", "☺??☻##"} {
+		for seed := uint64(1); seed <= 50; seed++ {
+			f := New(seed)
+			want := replaceWithLetters(f, replaceWithNumbers(f, in))
+			got := replaceWithNumbersAndLetters(New(seed), in)
+			if got != want {
+				t.Errorf("seed %d: replaceWithNumbersAndLetters(%q) = %q, want %q", seed, in, got, want)
+			}
+		}
+	}
+}
+
 func TestReplaceWithHexLetters(t *testing.T) {
 	if replaceWithHexLetters(GlobalFaker, "") != "" {
 		t.Error("You should have gotten an empty string")
