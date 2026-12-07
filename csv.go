@@ -67,6 +67,7 @@ func csvFunc(f *Faker, co *CSVOptions) ([]byte, error) {
 	w.Write(header)
 
 	// Loop through row count +1(for header) and add fields
+	var decoder jsonFieldDecoder
 	for i := 1; i < co.RowCount+1; i++ {
 		vr := make([]string, len(co.Fields))
 
@@ -88,17 +89,9 @@ func csvFunc(f *Faker, co *CSVOptions) ([]byte, error) {
 				return nil, err
 			}
 
-			if _, ok := value.([]byte); ok {
-				// If it's a slice of bytes or struct, unmarshal it into an interface
-				var v any
-				if err := json.Unmarshal(value.([]byte), &v); err != nil {
-					return nil, err
-				}
-				value = v
-			}
-
+			// Bytes, like the output of a nested json lookup, are decoded with their numbers kept as they are.
 			// An error is written as its message instead of {}, and a time without the quotes of json
-			value, err = fieldValue(value)
+			value, err = decoder.fieldValue(value)
 			if err != nil {
 				return nil, err
 			}

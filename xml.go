@@ -100,8 +100,10 @@ func xmlEncodeValue(e *xml.Encoder, name string, value any) error {
 	case []byte:
 		// The output of a function like json is written as its data, like the json and csv output do
 		if json.Valid(val) {
-			var data any
-			if err := json.Unmarshal(val, &data); err != nil {
+			// The numbers are kept as they are, not rounded through float64
+			var d jsonFieldDecoder
+			data, err := d.decode(val)
+			if err != nil {
 				return err
 			}
 			return xmlEncodeValue(e, name, data)
@@ -142,8 +144,9 @@ func xmlEncodeValue(e *xml.Encoder, name string, value any) error {
 		if err != nil {
 			return err
 		}
-		var data any
-		if err := json.Unmarshal(b, &data); err != nil {
+		var d jsonFieldDecoder
+		data, err := d.decode(b)
+		if err != nil {
 			return err
 		}
 		return xmlEncodeValue(e, name, data)

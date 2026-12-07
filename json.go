@@ -56,6 +56,9 @@ func (okv jsonOrderedKeyVal) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// jsonFieldDecoder decodes the json of a field, like the output of a nested json lookup, keeping its numbers
+// as json.Number. Going through float64 would round integers past 2^53, a uint64 id 16526141687177076148
+// came out as 16526141687177077000 in json and csv and as 1.6526141687177077e+19 in xml.
 type jsonFieldDecoder struct {
 	input *bytes.Buffer
 	dec   *json.Decoder
@@ -67,6 +70,11 @@ func (d *jsonFieldDecoder) fieldValue(value any) (any, error) {
 		return fieldValue(value)
 	}
 
+	return d.decode(data)
+}
+
+// decode decodes data, which has to be a single json value
+func (d *jsonFieldDecoder) decode(data []byte) (any, error) {
 	var nested any
 	if !json.Valid(data) {
 		// Preserve the syntax error for invalid or trailing JSON.

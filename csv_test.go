@@ -151,3 +151,20 @@ func TestCSVErrorAndTimeValues(t *testing.T) {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
+
+// A uint64 in a nested json lookup used to be rounded through float64, 16526141687177076148 came out as 16526141687177077000
+func TestCSVNestedUint64(t *testing.T) {
+	fields := []Field{{Name: "record", Function: "json", Params: MapParams{
+		"type":   {"object"},
+		"fields": {`{"name":"id","function":"uint64"}`},
+	}}}
+	want := fmt.Sprintf("record\n\"{\"\"id\"\":%d}\"\n", New(11).Uint64())
+
+	got, err := New(11).CSV(&CSVOptions{RowCount: 1, Fields: fields})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

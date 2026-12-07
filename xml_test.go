@@ -282,6 +282,10 @@ func TestXMLValueTypes(t *testing.T) {
 		X int `json:"x"`
 		Y int `json:"y"`
 	}
+	type record struct {
+		ID uint64 `json:"id"`
+		N  int    `json:"n"`
+	}
 
 	for _, tc := range []struct {
 		name  string
@@ -303,6 +307,10 @@ func TestXMLValueTypes(t *testing.T) {
 		{"json_bytes", []byte(`{"id":7,"tags":["a","b"]}`), "<r><v><id>7</id><tags><value>a</value><value>b</value></tags></v></r>"},
 		{"struct", point{3, 4}, "<r><v><x>3</x><y>4</y></v></r>"},
 		{"pointer_to_struct", &point{3, 4}, "<r><v><x>3</x><y>4</y></v></r>"},
+		// Numbers used to go through float64, a large integer was rounded and written as 1.6526141687177077e+19,
+		// and one from a million up as 4.9880493e+07
+		{"json_bytes_numbers", []byte(`{"id":16526141687177076148,"n":49880493,"f":0.5}`), "<r><v><f>0.5</f><id>16526141687177076148</id><n>49880493</n></v></r>"},
+		{"struct_numbers", record{16526141687177076148, 49880493}, "<r><v><id>16526141687177076148</id><n>49880493</n></v></r>"},
 		{"nil_pointer", (*point)(nil), "<r></r>"},
 		{"nil", nil, "<r></r>"},
 	} {
@@ -377,5 +385,22 @@ func TestXMLDefaultElements(t *testing.T) {
 	// The options that were passed in are not changed
 	if single.RootElement != "" || single.RecordElement != "" || array.RootElement != "" || array.RecordElement != "" {
 		t.Fatalf("the options were changed: %+v %+v", single, array)
+	}
+}
+
+// A uint64 in a nested json lookup used to be rounded through float64 and written as 1.6526141687177077e+19
+func TestXMLNestedUint64(t *testing.T) {
+	fields := []Field{{Name: "record", Function: "json", Params: MapParams{
+		"type":   {"object"},
+		"fields": {`{"name":"id","function":"uint64"}`},
+	}}}
+	want := fmt.Sprintf("<r><record><id>%d</id></record></r>", New(11).Uint64())
+
+	got, err := New(11).XML(&XMLOptions{Type: "single", RootElement: "r", Fields: fields})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != want {
+		t.Errorf("got %s, want %s", got, want)
 	}
 }
