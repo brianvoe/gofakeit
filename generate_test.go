@@ -542,6 +542,43 @@ func TestRegexNestedRepeats(t *testing.T) {
 	}
 }
 
+// An alternation keeps every choice that fits in the length limit. The room a choice needs used to be
+// counted as 4 bytes for each character, so [0-9]{500} (500 bytes) was dropped from X|[0-9]{500} (#444)
+func TestRegexAlternateFits(t *testing.T) {
+	f := New(11)
+
+	for _, tc := range []struct {
+		pattern string
+		long    bool // whether the long choice fits in the limit
+	}{
+		// The limit is 100 bytes for each byte of the pattern
+		{`X|[0-9]{500}`, true},      // limit 1200, 500 bytes
+		{`X|[^0-9]{500}`, true},     // limit 1300, picked from allStr so 500 bytes
+		{`X|é{300}`, true},          // limit 900, 600 bytes
+		{`X|é{500}`, false},         // limit 900, 1000 bytes
+		{`X|\x{10000}{300}`, true},  // limit 1600, 1200 bytes
+		{`X|\x{10000}{500}`, false}, // limit 1600, 2000 bytes
+	} {
+		re := regexp.MustCompile(`^(?:` + tc.pattern + `)$`)
+		long := 0
+		for range 200 {
+			got := f.Regex(tc.pattern)
+			if !re.MatchString(got) {
+				t.Fatalf("%s gave %.60q, which does not match", tc.pattern, got)
+			}
+			if got != "X" {
+				long++
+			}
+		}
+		if tc.long && long == 0 {
+			t.Errorf("%s never picked the long choice, it fits in the limit", tc.pattern)
+		}
+		if !tc.long && long != 0 {
+			t.Errorf("%s picked the long choice %d times, it does not fit in the limit", tc.pattern, long)
+		}
+	}
+}
+
 func TestRegex_Struct(t *testing.T) {
 	Seed(11)
 

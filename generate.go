@@ -7,6 +7,7 @@ import (
 	"math"
 	"regexp/syntax"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -285,10 +286,50 @@ func regex(f *Faker, regexStr string) (gen string) {
 	return regexGenerate(f, re, limit)
 }
 
-// regexReserve is the number of bytes to keep free for the shortest match of re,
-// a character can be up to utf8.UTFMax bytes
+// regexReserve is the number of bytes to keep free for the shortest match of re.
+// It counts the bytes regexGenerate can write for each character, so [0-9]{500} needs 500 bytes, not 4 for each
+// character, which made an alternation drop choices that fit (#444).
 func regexReserve(re *syntax.Regexp) int {
-	return regexMinLength(re) * utf8.UTFMax
+	switch re.Op {
+	case syntax.OpLiteral:
+		// regexGenerate writes the runes as they are
+		return len(string(re.Rune))
+	case syntax.OpCharClass:
+		if len(re.Rune) == 0 {
+			return 0
+		}
+		// The ranges are sorted, so the last one holds the longest rune
+		end := re.Rune[len(re.Rune)-1]
+		if end == unicode.MaxRune {
+			// regexGenerate picks from allStr for a class that runs to the last rune
+			return 1
+		}
+		if n := utf8.RuneLen(end); n > 0 {
+			return n
+		}
+		return utf8.UTFMax
+	case syntax.OpAnyCharNotNL, syntax.OpAnyChar:
+		// regexGenerate picks from allStr
+		return 1
+	case syntax.OpCapture, syntax.OpPlus:
+		return regexReserve(re.Sub[0])
+	case syntax.OpRepeat:
+		return re.Min * regexReserve(re.Sub[0])
+	case syntax.OpConcat:
+		sum := 0
+		for _, sub := range re.Sub {
+			sum += regexReserve(sub)
+		}
+		return sum
+	case syntax.OpAlternate:
+		shortest := regexReserve(re.Sub[0])
+		for _, sub := range re.Sub[1:] {
+			shortest = min(shortest, regexReserve(sub))
+		}
+		return shortest
+	}
+
+	return 0
 }
 
 // regexConcat writes each of subs to b one after the other. Each sub gets what is left of the limit
@@ -333,34 +374,6 @@ func regexRepeat(f *Faker, re *syntax.Regexp, mandatory, optional, limit int) st
 		regexConcat(f, &b, re.Sub, left)
 	}
 	return b.String()
-}
-
-// regexMinLength is the number of characters in the shortest string that the regexp matches
-func regexMinLength(re *syntax.Regexp) int {
-	switch re.Op {
-	case syntax.OpLiteral:
-		return len(re.Rune)
-	case syntax.OpCharClass, syntax.OpAnyCharNotNL, syntax.OpAnyChar:
-		return 1
-	case syntax.OpCapture, syntax.OpPlus:
-		return regexMinLength(re.Sub[0])
-	case syntax.OpRepeat:
-		return re.Min * regexMinLength(re.Sub[0])
-	case syntax.OpConcat:
-		sum := 0
-		for _, sub := range re.Sub {
-			sum += regexMinLength(sub)
-		}
-		return sum
-	case syntax.OpAlternate:
-		shortest := regexMinLength(re.Sub[0])
-		for _, sub := range re.Sub[1:] {
-			shortest = min(shortest, regexMinLength(sub))
-		}
-		return shortest
-	}
-
-	return 0
 }
 
 func regexGenerate(f *Faker, re *syntax.Regexp, limit int) string {
