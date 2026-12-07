@@ -332,6 +332,31 @@ func TestJSONNestedUint64(t *testing.T) {
 	}
 }
 
+func TestJSONConsecutiveNestedValues(t *testing.T) {
+	const name = "json_consecutive_values"
+	values := []string{"18446744073709551615", "2", `{"z":1,"a":2,"z":3}`, "null"}
+	i := 0
+	AddFuncLookup(name, Info{Generate: func(*Faker, *MapParams, *Info) (any, error) {
+		value := values[i]
+		i++
+		return []byte(value), nil
+	}})
+	t.Cleanup(func() { RemoveFuncLookup(name) })
+
+	got, err := New(11).JSON(&JSONOptions{
+		Type:     "array",
+		RowCount: len(values),
+		Fields:   []Field{{Name: "v", Function: name}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const want = `[{"v":18446744073709551615},{"v":2},{"v":{"a":2,"z":3}},{"v":null}]`
+	if string(got) != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
 func TestJSONNoType(t *testing.T) {
 	Seed(11)
 

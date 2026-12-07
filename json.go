@@ -56,7 +56,12 @@ func (okv jsonOrderedKeyVal) MarshalJSON() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-func jsonFieldValue(value any) (any, error) {
+type jsonFieldDecoder struct {
+	input *bytes.Buffer
+	dec   *json.Decoder
+}
+
+func (d *jsonFieldDecoder) fieldValue(value any) (any, error) {
 	data, ok := value.([]byte)
 	if !ok {
 		return fieldValue(value)
@@ -67,10 +72,17 @@ func jsonFieldValue(value any) (any, error) {
 		// Preserve the syntax error for invalid or trailing JSON.
 		return nil, json.Unmarshal(data, &nested)
 	}
-	// Keep nested integers intact when the outer value is marshaled.
-	dec := json.NewDecoder(bytes.NewReader(data))
-	dec.UseNumber()
-	err := dec.Decode(&nested)
+	// Reuse the decoder within one JSON generation call. UseNumber keeps
+	// integers intact, and a newline terminates scalar values without EOF.
+	if d.dec == nil {
+		d.input = new(bytes.Buffer)
+		d.dec = json.NewDecoder(d.input)
+		d.dec.UseNumber()
+	}
+	d.input.Reset()
+	d.input.Write(data)
+	d.input.WriteByte('\n')
+	err := d.dec.Decode(&nested)
 	return nested, err
 }
 
@@ -101,6 +113,7 @@ func jsonFunc(f *Faker, jo *JSONOptions) ([]byte, error) {
 		return nil, errors.New("must pass fields in order to build json object(s)")
 	}
 
+	var decoder jsonFieldDecoder
 	if jo.Type == "object" {
 		v := make(jsonOrderedKeyVal, len(jo.Fields))
 
@@ -124,7 +137,7 @@ func jsonFunc(f *Faker, jo *JSONOptions) ([]byte, error) {
 				return nil, err
 			}
 
-			value, err = jsonFieldValue(value)
+			value, err = decoder.fieldValue(value)
 			if err != nil {
 				return nil, err
 			}
@@ -171,7 +184,7 @@ func jsonFunc(f *Faker, jo *JSONOptions) ([]byte, error) {
 					return nil, err
 				}
 
-				value, err = jsonFieldValue(value)
+				value, err = decoder.fieldValue(value)
 				if err != nil {
 					return nil, err
 				}
