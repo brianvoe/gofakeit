@@ -42,9 +42,10 @@ func addAlbumLookup() {
 		Category:    "album",
 		Description: "Collection of songs or audio tracks released together as a single body of work",
 		Example: `{
-			"name": "Steal this album",
-			"genre": "alternative metal"
-		}`,
+	"name": "Abbey Road",
+	"genre": "Rock",
+	"label": "Apple"
+}`,
 		Output:      "map[string]string",
 		ContentType: "application/json",
 		Aliases: []string{
@@ -68,7 +69,7 @@ func addAlbumLookup() {
 		Display:     "Album Name",
 		Category:    "album",
 		Description: "Title or name of a specific album used for identification and reference",
-		Example:     "Steal this album",
+		Example:     "Abbey Road",
 		Output:      "string",
 		Aliases: []string{
 			"album title", "album name", "song compilation",
@@ -87,7 +88,7 @@ func addAlbumLookup() {
 		Display:     "Album Label",
 		Category:    "album",
 		Description: "Publisher of the album",
-		Example:     "American Records",
+		Example:     "Columbia",
 		Output:      "string",
 		Aliases: []string{
 			"record label", "musical label", "publishing house", "record company",
@@ -104,8 +105,8 @@ func addAlbumLookup() {
 	AddFuncLookup("albumgenre", Info{
 		Display:     "Genre",
 		Category:    "album",
-		Description: "Category that classifies album based on common themes, styles, and storytelling approaches",
-		Example:     "Action",
+		Description: "Category that classifies an album based on its musical style",
+		Example:     "Jazz",
 		Output:      "string",
 		Aliases: []string{
 			"album style",

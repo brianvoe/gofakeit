@@ -12,9 +12,9 @@ func ExampleAlbum() {
 	fmt.Println(album.Label)
 	fmt.Println(album.Genre)
 
-	// Output: The Jackson 5 Christmas Album
-	// Geffen/Interscope Capitol
-	// Soul
+	// Output: The Nutcracker
+	// Capitol
+	// Singer-Songwriter
 }
 
 func ExampleFaker_Album() {
@@ -24,9 +24,9 @@ func ExampleFaker_Album() {
 	fmt.Println(album.Label)
 	fmt.Println(album.Genre)
 
-	// Output: The Jackson 5 Christmas Album
-	// Geffen/Interscope Capitol
-	// Soul
+	// Output: The Nutcracker
+	// Capitol
+	// Singer-Songwriter
 }
 
 func BenchmarkAlbum(b *testing.B) {
@@ -37,7 +37,16 @@ func BenchmarkAlbum(b *testing.B) {
 
 func TestAlbum(t *testing.T) {
 	for range 100 {
-		Album()
+		album := Album()
+		if album.Name == "" {
+			t.Error("Name is empty")
+		}
+		if album.Genre == "" {
+			t.Error("Genre is empty")
+		}
+		if album.Label == "" {
+			t.Error("Label is empty")
+		}
 	}
 }
 
@@ -45,14 +54,14 @@ func ExampleAlbumName() {
 	Seed(11)
 	fmt.Println(AlbumName())
 
-	// Output: The Jackson 5 Christmas Album
+	// Output: The Nutcracker
 }
 
 func ExampleFaker_AlbumName() {
 	f := New(11)
 	fmt.Println(f.AlbumName())
 
-	// Output: The Jackson 5 Christmas Album
+	// Output: The Nutcracker
 }
 
 func BenchmarkAlbumName(b *testing.B) {
@@ -65,14 +74,14 @@ func ExampleAlbumLabel() {
 	Seed(11)
 	fmt.Println(AlbumLabel())
 
-	// Output: Motown/UMe
+	// Output: Verve
 }
 
 func ExampleFaker_AlbumLabel() {
 	f := New(11)
 	fmt.Println(f.AlbumLabel())
 
-	// Output: Motown/UMe
+	// Output: Verve
 }
 
 func BenchmarkAlbumLabel(b *testing.B) {
@@ -85,14 +94,14 @@ func ExampleAlbumGenre() {
 	Seed(11)
 	fmt.Println(AlbumGenre())
 
-	// Output: Synthwave
+	// Output: Soul
 }
 
 func ExampleFaker_AlbumGenre() {
 	f := New(11)
 	fmt.Println(f.AlbumGenre())
 
-	// Output: Synthwave
+	// Output: Soul
 }
 
 func BenchmarkAlbumGenre(b *testing.B) {
