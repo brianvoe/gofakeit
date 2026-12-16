@@ -18,12 +18,12 @@ func ExampleAddress() {
 	fmt.Println(address.Latitude)
 	fmt.Println(address.Longitude)
 
-	// Output: 125 East Routemouth, North Las Vegas, South Dakota 17999
+	// Output: 125 East Routemouth, North Las Vegas, South Dakota 37999
 	// 125 East Routemouth
 	//
 	// North Las Vegas
 	// South Dakota
-	// 17999
+	// 37999
 	// Isle of Man
 	// -79.948308
 	// -60.019628
@@ -42,12 +42,12 @@ func ExampleFaker_Address() {
 	fmt.Println(address.Latitude)
 	fmt.Println(address.Longitude)
 
-	// Output: 125 East Routemouth, North Las Vegas, South Dakota 17999
+	// Output: 125 East Routemouth, North Las Vegas, South Dakota 37999
 	// 125 East Routemouth
 	//
 	// North Las Vegas
 	// South Dakota
-	// 17999
+	// 37999
 	// Isle of Man
 	// -79.948308
 	// -60.019628
