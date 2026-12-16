@@ -153,6 +153,16 @@ func TestNumerifyLeadingZero(t *testing.T) {
 	}
 }
 
+func TestNumerifyLeadingNineAfterZero(t *testing.T) {
+	const seed = 125
+	if got := New(seed).Numerify("#"); got != "9" {
+		t.Errorf("Numerify(%q) = %q, want %q", "#", got, "9")
+	}
+	if got := replaceWithNumbersAndLetters(New(seed), "#?"); got != "9n" {
+		t.Errorf("replaceWithNumbersAndLetters(%q) = %q, want %q", "#?", got, "9n")
+	}
+}
+
 func ExampleNumerify() {
 	Seed(11)
 	fmt.Println(Numerify("###-###-####"))
