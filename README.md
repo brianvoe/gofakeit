@@ -943,6 +943,15 @@ ErrorValidation() error
 School() string
 ```
 
+### Album
+
+```go
+Album() *AlbumInfo
+AlbumName() string
+AlbumLabel() string
+AlbumGenre() string
+```
+
 ### Song
 
 ```go

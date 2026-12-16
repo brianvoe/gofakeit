@@ -51,9 +51,9 @@ func addAlbumLookup() {
 		Aliases: []string{
 			"musical work",
 			"sound piece",
-			"single release",
-			"album title",
-			"album name",
+			"music album",
+			"album info",
+			"full-length release",
 			"audio selection",
 		},
 		Keywords: []string{
@@ -94,7 +94,7 @@ func addAlbumLookup() {
 			"record label", "musical label", "publishing house", "record company",
 		},
 		Keywords: []string{
-			"publisher", "discography", "distributer", "genre",
+			"publisher", "discography", "distributor", "genre",
 			"roster", "producer",
 		},
 		Generate: func(f *Faker, m *MapParams, info *Info) (any, error) {
