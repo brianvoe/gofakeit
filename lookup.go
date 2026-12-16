@@ -59,7 +59,6 @@ func init() { initLookup() }
 func initLookup() {
 	addAddressLookup()
 	addAirlineLookup()
-	addAlbumLookup()
 	addAnimalLookup()
 	addAppLookup()
 	addAuthLookup()

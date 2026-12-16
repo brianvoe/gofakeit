@@ -335,7 +335,7 @@ func ExampleBio() {
 	fmt.Println(Bio())
 	fmt.Println(Bio())
 
-	// Output: Brews Fruit Beer while streaming Country, day job in Memphis as Musician
+	// Output: Brews Fruit Beer while streaming Dancehall, day job in Memphis as Musician
 	// Singer with a soft spot for Diesel builds and hands-on Weaving in Laredo
 	// Known for a hoodie look and a shelf of PaleGreen weasel art
 }
@@ -346,7 +346,7 @@ func ExampleFaker_Bio() {
 	fmt.Println(f.Bio())
 	fmt.Println(f.Bio())
 
-	// Output: Brews Fruit Beer while streaming Country, day job in Memphis as Musician
+	// Output: Brews Fruit Beer while streaming Dancehall, day job in Memphis as Musician
 	// Singer with a soft spot for Diesel builds and hands-on Weaving in Laredo
 	// Known for a hoodie look and a shelf of PaleGreen weasel art
 }

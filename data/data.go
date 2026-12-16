@@ -36,7 +36,6 @@ var Data = map[string]map[string][]string{
 	"song":      Songs,
 	"product":   Product,
 	"bank":      Bank,
-	"album":     Album,
 }
 
 func List() map[string][]string {
