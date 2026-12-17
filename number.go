@@ -135,7 +135,7 @@ func Int() int { return intFunc(GlobalFaker) }
 // Int will generate a random int value
 func (f *Faker) Int() int { return intFunc(f) }
 
-func intFunc(f *Faker) int { return int(uint(f.Uint64()) << 1 >> 1) }
+func intFunc(f *Faker) int { return int(int64Func(f)) }
 
 // IntN will generate a random int value between 0 and n
 func IntN(n int) int { return intNFunc(GlobalFaker, n) }
@@ -172,7 +172,7 @@ func Int32() int32 { return int32Func(GlobalFaker) }
 // Int32 will generate a random int32 value
 func (f *Faker) Int32() int32 { return int32Func(f) }
 
-func int32Func(f *Faker) int32 { return int32(f.Uint64() >> 33) }
+func int32Func(f *Faker) int32 { return int32(f.Uint64() >> 32) }
 
 // int32n is an identical computation to int64n
 // hidden as to not clutter with additional N functions
@@ -189,7 +189,7 @@ func Int64() int64 { return int64Func(GlobalFaker) }
 // Int64 will generate a random int64 value
 func (f *Faker) Int64() int64 { return int64Func(f) }
 
-func int64Func(f *Faker) int64 { return int64(f.Uint64() &^ (1 << 63)) }
+func int64Func(f *Faker) int64 { return int64(f.Uint64()) }
 
 // IntRange will generate a random int value between min and max
 func IntRange(min, max int) int { return intRangeFunc(GlobalFaker, min, max) }
