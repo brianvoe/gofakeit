@@ -240,9 +240,7 @@ func addSongLookup() {
 		Aliases: []string{
 			"album style",
 			"album category",
-			"musical classification",
-			"sound type",
-			"genre label",
+			"album music type",
 		},
 		Keywords: []string{
 			"album", "style", "category", "type",

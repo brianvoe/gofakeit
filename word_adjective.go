@@ -94,7 +94,7 @@ func addWordAdjectiveLookup() {
 		Display:     "Adjective",
 		Category:    "word",
 		Description: "Word describing or modifying a noun",
-		Example:     "genuine",
+		Example:     "adventurous",
 		Output:      "string",
 		Aliases: []string{
 			"descriptor term",
