@@ -1,13 +1,17 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"reflect"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/brianvoe/gofakeit/v7"
 )
@@ -173,7 +177,39 @@ func runFunction(faker *gofakeit.Faker, function string, args []string) (string,
 		return "", err
 	}
 
-	return fmt.Sprintf("%v", value), nil
+	return formatValue(value)
+}
+
+// formatValue turns a generated value into text the same way the server does. Bytes are a finished
+// document (json, csv, xml, images) and are written as they are. Times are written as RFC3339, like the
+// date function. Strings, numbers, bools and types with their own String method are printed as they are.
+// Structs, maps and slices are encoded as json.
+func formatValue(value any) (string, error) {
+	if b, isBytes := value.([]byte); isBytes {
+		return string(b), nil
+	}
+	if t, isTime := value.(time.Time); isTime {
+		return t.Format(time.RFC3339), nil
+	}
+	if s, isStringer := value.(fmt.Stringer); isStringer {
+		return s.String(), nil
+	}
+
+	switch reflect.ValueOf(value).Kind() {
+	case reflect.Invalid, reflect.Bool, reflect.String,
+		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+		reflect.Float32, reflect.Float64:
+		return fmt.Sprintf("%v", value), nil
+	}
+
+	buf := &bytes.Buffer{}
+	enc := json.NewEncoder(buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(value); err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(buf.String(), "\n"), nil
 }
 
 func stringInSlice(a string, list []string) bool {

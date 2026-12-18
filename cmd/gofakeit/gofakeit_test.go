@@ -1,12 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/brianvoe/gofakeit/v7/data"
 )
@@ -215,8 +217,54 @@ func TestFunctionWithParams(t *testing.T) {
 		t.Errorf("Expected no error, got %v", err)
 	}
 
-	if outStr != "[up world whats hello]" {
+	if outStr != `["up","world","whats","hello"]` {
 		t.Errorf("shufflestrings output is not in the right order. Got: %s", outStr)
+	}
+}
+
+func TestFunctionOutputFormat(t *testing.T) {
+	tests := []struct {
+		args  []string
+		check func(out string) bool
+	}{
+		// Structs, pointers to structs and maps come out as json, not as Go values or pointer addresses
+		{[]string{"person"}, func(out string) bool {
+			var p map[string]any
+			return json.Unmarshal([]byte(out), &p) == nil && p["first_name"] != nil && p["address"] != nil
+		}},
+		{[]string{"album"}, func(out string) bool {
+			var a map[string]any
+			return json.Unmarshal([]byte(out), &a) == nil && a["name"] != nil
+		}},
+		{[]string{"map"}, func(out string) bool {
+			var m map[string]any
+			return json.Unmarshal([]byte(out), &m) == nil
+		}},
+		// Bytes are a finished document and come out as they are
+		{[]string{"svg"}, func(out string) bool { return strings.HasPrefix(out, "<svg") }},
+		// Times print as RFC3339, like the date function
+		{[]string{"pastdate"}, func(out string) bool {
+			_, err := time.Parse(time.RFC3339, out)
+			return err == nil
+		}},
+		// Numbers, bools and strings print as they are
+		{[]string{"int8"}, func(out string) bool { _, err := strconv.ParseInt(out, 10, 8); return err == nil }},
+		{[]string{"bool"}, func(out string) bool { return out == "true" || out == "false" }},
+		{[]string{"loremipsumsentence", "3"}, func(out string) bool { return len(strings.Fields(out)) == 3 }},
+	}
+
+	for _, tt := range tests {
+		out, err := mainFunc(11, tt.args, 1)
+		if err != nil {
+			t.Errorf("%v: unexpected error %v", tt.args, err)
+			continue
+		}
+		if strings.Contains(out, "&{") || strings.Contains(out, "0x") {
+			t.Errorf("%v: output looks like a Go value: %s", tt.args, out)
+		}
+		if !tt.check(out) {
+			t.Errorf("%v: unexpected output: %s", tt.args, out)
+		}
 	}
 }
 
