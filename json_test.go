@@ -610,8 +610,8 @@ func ExampleJSON_numberWithTag() {
 	// Output: obj.FieldNumber = 7
 	// obj.FieldInt8 = -110
 	// obj.FieldInt16 = 10933
-	// obj.FieldInt32 = 430103905
-	// obj.FieldInt64 = 525217394518216243
+	// obj.FieldInt32 = 860207810
+	// obj.FieldInt64 = -8698154642336559565
 	// obj.FieldUint8 = 164
 	// obj.FieldUint16 = 63417
 	// obj.FieldUint32 = 2307233133

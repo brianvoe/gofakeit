@@ -2,6 +2,8 @@ package gofakeit
 
 import (
 	"fmt"
+	"math"
+	"strconv"
 	"testing"
 )
 
@@ -172,14 +174,14 @@ func ExampleInt32() {
 	Seed(11)
 	fmt.Println(Int32())
 
-	// Output: 1923896103
+	// Output: -447175090
 }
 
 func ExampleFaker_Int32() {
 	f := New(11)
 	fmt.Println(f.Int32())
 
-	// Output: 1923896103
+	// Output: -447175090
 }
 
 func BenchmarkInt32(b *testing.B) {
@@ -192,19 +194,104 @@ func ExampleInt64() {
 	Seed(11)
 	fmt.Println(Int64())
 
-	// Output: 7302769650322300340
+	// Output: -1920602386532475468
 }
 
 func ExampleFaker_Int64() {
 	f := New(11)
 	fmt.Println(f.Int64())
 
-	// Output: 7302769650322300340
+	// Output: -1920602386532475468
 }
 
 func BenchmarkInt64(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		Int64()
+	}
+}
+
+// checkSignedRange fails if get does not return both negative and non-negative
+// values, or ever leaves [min, max], the signed range these functions document.
+func checkSignedRange(t *testing.T, name string, get func(f *Faker) int64, min, max int64) {
+	t.Helper()
+
+	const attempts = 100000
+
+	f := New(12345)
+	neg, lo, hi := 0, max, min
+	for i := 0; i < attempts; i++ {
+		v := get(f)
+		if v < min || v > max {
+			t.Fatalf("%s() = %d, want a value in the signed range [%d, %d]", name, v, min, max)
+		}
+		if v < 0 {
+			neg++
+		}
+		if v < lo {
+			lo = v
+		}
+		if v > hi {
+			hi = v
+		}
+	}
+
+	if neg == 0 || neg == attempts {
+		t.Fatalf("%s() returned %d negative values out of %d (min %d, max %d), want values across the signed range [%d, %d]", name, neg, attempts, lo, hi, min, max)
+	}
+}
+
+func TestIntSignedRange(t *testing.T) {
+	checkSignedRange(t, "Int", func(f *Faker) int64 { return int64(f.Int()) }, int64(math.MinInt), int64(math.MaxInt))
+}
+
+func TestInt32SignedRange(t *testing.T) {
+	checkSignedRange(t, "Int32", func(f *Faker) int64 { return int64(f.Int32()) }, math.MinInt32, math.MaxInt32)
+}
+
+func TestInt64SignedRange(t *testing.T) {
+	checkSignedRange(t, "Int64", func(f *Faker) int64 { return f.Int64() }, math.MinInt64, math.MaxInt64)
+}
+
+// fixedSource is a rand.Source that always yields the same value, so the ends
+// of a range can be checked exactly instead of by sampling.
+type fixedSource uint64
+
+func (s fixedSource) Uint64() uint64 { return uint64(s) }
+
+func TestIntSignedRangeEndpoints(t *testing.T) {
+	// Int32() and Int64() take the top 32 and 64 bits of the draw.
+	for _, tt := range []struct {
+		name      string
+		draw      uint64
+		wantInt32 int32
+		wantInt64 int64
+	}{
+		{"min", 1 << 63, math.MinInt32, math.MinInt64},
+		{"max", 1<<63 - 1, math.MaxInt32, math.MaxInt64},
+	} {
+		f := NewFaker(fixedSource(tt.draw), false)
+		if got := f.Int32(); got != tt.wantInt32 {
+			t.Errorf("%s: Int32() with draw %#x = %d, want %d", tt.name, tt.draw, got, tt.wantInt32)
+		}
+		if got := f.Int64(); got != tt.wantInt64 {
+			t.Errorf("%s: Int64() with draw %#x = %d, want %d", tt.name, tt.draw, got, tt.wantInt64)
+		}
+	}
+
+	// Int() keeps the low strconv.IntSize bits of the draw, so its sign bit is
+	// not the top bit on 32-bit platforms.
+	for _, tt := range []struct {
+		name string
+		draw uint64
+		want int
+	}{
+		{"min", 1 << (strconv.IntSize - 1), math.MinInt},
+		{"max", 1<<(strconv.IntSize-1) - 1, math.MaxInt},
+	} {
+		f := NewFaker(fixedSource(tt.draw), false)
+		if got := f.Int(); got != tt.want {
+			t.Errorf("%s: Int() with draw %#x = %d, want %d", tt.name, tt.draw, got, tt.want)
+		}
 	}
 }
 

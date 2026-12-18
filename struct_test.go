@@ -122,7 +122,7 @@ func ExampleStruct() {
 
 	// Output: sKKbMlbxqu
 	// 1365845625386394310
-	// 4415419407664574903
+	// -4807952629190200905
 	// Roxane
 	// 10
 	// <nil>
@@ -131,7 +131,7 @@ func ExampleStruct() {
 	// [rxXDcxFe kfvChMC KfmBwRtn]
 	// map[gyJrZ:tfZAk oOEImWl:NXYnuKiGab]
 	// map[WigEnVzBy:JJXMkG aHqIpyVs:UxvheGVE pYyDuWC:yzjqsX]
-	// {Name:LfLRuhFRHQ Number:5737279083624806933 Float:0.59020466}
+	// {Name:LfLRuhFRHQ Number:-3486092953229968875 Float:0.59020466}
 }
 
 func ExampleFaker_Struct() {
@@ -173,14 +173,14 @@ func ExampleFaker_Struct() {
 
 	// Output: sKKbMlbxqu
 	// 1365845625386394310
-	// 4415419407664574903
+	// -4807952629190200905
 	// Roxane
 	// 10
 	// <nil>
 	// [RWVlPmwRAe wVHB]
 	// map[gyJrZ:tfZAk oOEImWl:NXYnuKiGab]
 	// map[WigEnVzBy:JJXMkG aHqIpyVs:UxvheGVE pYyDuWC:yzjqsX]
-	// {Name:LfLRuhFRHQ Number:5737279083624806933 Float:0.59020466}
+	// {Name:LfLRuhFRHQ Number:-3486092953229968875 Float:0.59020466}
 }
 
 func ExampleStruct_array() {
