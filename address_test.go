@@ -432,3 +432,16 @@ func BenchmarkLongitudeInRange(b *testing.B) {
 		LongitudeInRange(-180, 180)
 	}
 }
+
+func TestCoordinateRoundingStaysInRange(t *testing.T) {
+	f := New(11)
+	for _, gen := range []func(float64, float64) (float64, error){f.LatitudeInRange, f.LongitudeInRange} {
+		for _, bounds := range [][2]float64{{12.1234564, 12.1234564}, {12.1234561, 12.1234563}, {-12.1234563, -12.1234561}} {
+			low, high := bounds[0], bounds[1]
+			got, err := gen(low, high)
+			if err != nil || got < low || got > high {
+				t.Errorf("got %v, %v, want a coordinate in [%v, %v]", got, err, low, high)
+			}
+		}
+	}
+}

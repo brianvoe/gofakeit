@@ -185,11 +185,17 @@ func (f *Faker) LatitudeInRange(min, max float64) (float64, error) {
 	return latitudeInRange(f, min, max)
 }
 
+// Rounding to six decimal places can move a coordinate past either bound.
+func coordinateInRange(f *Faker, lower, upper float64) float64 {
+	rounded := toFixed(float64Range(f, lower, upper), 6)
+	return max(lower, min(upper, rounded))
+}
+
 func latitudeInRange(f *Faker, min, max float64) (float64, error) {
 	if min > max || min < -90 || min > 90 || max < -90 || max > 90 {
 		return 0, errors.New("invalid min or max range, must be valid floats and between -90 and 90")
 	}
-	return toFixed(float64Range(f, min, max), 6), nil
+	return coordinateInRange(f, min, max), nil
 }
 
 // Longitude will generate a random longitude float64
@@ -214,7 +220,7 @@ func longitudeInRange(f *Faker, min, max float64) (float64, error) {
 	if min > max || min < -180 || min > 180 || max < -180 || max > 180 {
 		return 0, errors.New("invalid min or max range, must be valid floats and between -180 and 180")
 	}
-	return toFixed(float64Range(f, min, max), 6), nil
+	return coordinateInRange(f, min, max), nil
 }
 
 func addAddressLookup() {
