@@ -388,6 +388,17 @@ func TestXMLDefaultElements(t *testing.T) {
 	}
 }
 
+// A single document used to fail with "invalid function, autoincrement does not exist", a json object gives it 1
+func TestXMLSingleAutoIncrement(t *testing.T) {
+	got, err := New(11).XML(&XMLOptions{Type: "single", Fields: []Field{{Name: "id", Function: "autoincrement"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "<xml><id>1</id></xml>" {
+		t.Fatalf("got %s, want <xml><id>1</id></xml>", got)
+	}
+}
+
 // A uint64 in a nested json lookup used to be rounded through float64 and written as 1.6526141687177077e+19
 func TestXMLNestedUint64(t *testing.T) {
 	fields := []Field{{Name: "record", Function: "json", Params: MapParams{

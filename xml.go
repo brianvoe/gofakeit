@@ -207,6 +207,12 @@ func xmlFunc(f *Faker, xo *XMLOptions) ([]byte, error) {
 
 		// Loop through fields and add to them to map[string]any
 		for _, field := range xo.Fields {
+			if field.Function == "autoincrement" {
+				// Single only has one, like a json object
+				v.Map[field.Name] = 1
+				continue
+			}
+
 			// Get function info
 			funcInfo := GetFuncLookup(field.Function)
 			if funcInfo == nil {
