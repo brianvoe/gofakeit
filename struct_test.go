@@ -387,6 +387,7 @@ func TestCustomArrayType(t *testing.T) {
 			return data, nil
 		},
 	})
+	defer RemoveFuncLookup("customByte")
 
 	type customType []int
 	var wct struct {
