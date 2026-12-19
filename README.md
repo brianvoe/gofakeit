@@ -502,6 +502,7 @@ AirlineSeat() string
 
 ```go
 Gamertag() string
+WouldYouRather() string
 Dice(numDice uint, sides []uint) []uint
 ```
 

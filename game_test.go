@@ -151,3 +151,19 @@ func BenchmarkDice(b *testing.B) {
 		Dice(1, []uint{6})
 	}
 }
+
+func TestWouldYouRather(t *testing.T) {
+	pattern := regexp.MustCompile(`^Would you rather (.+) or (.+)\?$`)
+	direct, template := New(11), New(11)
+	for i := 0; i < 100; i++ {
+		question := direct.WouldYouRather()
+		parts := pattern.FindStringSubmatch(question)
+		if len(parts) != 3 || parts[1] == parts[2] {
+			t.Fatalf("expected two distinct choices in %q", question)
+		}
+		got, err := template.Generate("{wouldyourather}")
+		if err != nil || got != question {
+			t.Fatalf("template returned %q, %v, want %q", got, err, question)
+		}
+	}
+}
