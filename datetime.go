@@ -234,6 +234,11 @@ func javaDateTimeFormatToGolangFormat(format string) string {
 			i = appendJavaQuoted(format, i, &b)
 			continue
 		}
+		if n, repl, ok := matchJavaTimeRun(format, i); ok {
+			b.WriteString(repl)
+			i += n
+			continue
+		}
 		if tok, repl, ok := matchJavaTimeToken(format, i); ok {
 			b.WriteString(repl)
 			i += len(tok)
@@ -266,6 +271,46 @@ func appendJavaQuoted(format string, i int, b *strings.Builder) int {
 		i++
 	}
 	return i
+}
+
+// matchJavaTimeRun converts a run of letters that is nothing but Java tokens written
+// without a separator, such as yyyyMMdd or HHmmss. At least one token has to repeat
+// its letter, so words like day and May stay as they are. It returns the length of
+// the run in format.
+func matchJavaTimeRun(format string, start int) (int, string, bool) {
+	if start > 0 && isASCIILetter(format[start-1]) {
+		return 0, "", false
+	}
+
+	var b strings.Builder
+	end, tokens, repeated := start, 0, false
+	for end < len(format) && isASCIILetter(format[end]) {
+		next := end + 1
+		for next < len(format) && format[next] == format[end] {
+			next++
+		}
+		repl, ok := javaTimeTokenLayout(format[end:next])
+		if !ok {
+			return 0, "", false
+		}
+		b.WriteString(repl)
+		tokens++
+		repeated = repeated || next-end > 1
+		end = next
+	}
+	if tokens < 2 || !repeated {
+		return 0, "", false
+	}
+	return end - start, b.String(), true
+}
+
+func javaTimeTokenLayout(java string) (string, bool) {
+	for _, tok := range javaToGoTimeTokens {
+		if tok.java == java {
+			return tok.golang, true
+		}
+	}
+	return "", false
 }
 
 func matchJavaTimeToken(format string, i int) (string, string, bool) {
