@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 type SQLOptions struct {
@@ -90,6 +91,10 @@ func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
 
 // sqlConvertType will take in a type and value and convert it to the proper SQL type
 func sqlConvertType(t string, val any) string {
+	if tm, ok := val.(time.Time); ok {
+		return sqlQuote(tm.Format(time.RFC3339Nano))
+	}
+
 	switch t {
 	case "string":
 		return sqlQuote(fmt.Sprintf("%v", val))

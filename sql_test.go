@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 func ExampleSQL() {
@@ -109,6 +110,27 @@ func TestSQLAll(t *testing.T) {
 	// Check to make sure there are 3 ( and ) symbols
 	if strings.Count(values[1], "(") != 3 || strings.Count(values[1], ")") != 3 {
 		t.Error("SQL query does not have 3 values")
+	}
+}
+
+func TestSQLTimeValues(t *testing.T) {
+	for _, fn := range []string{"pastdate", "futuredate"} {
+		got, err := New(11).SQL(&SQLOptions{
+			Table:  "events",
+			Count:  1,
+			Fields: []Field{{Name: "created_at", Function: fn}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		stamp, ok := strings.CutPrefix(got, "INSERT INTO events (created_at) VALUES ('")
+		if !ok || !strings.HasSuffix(stamp, "');") {
+			t.Errorf("%s: expected a quoted timestamp, got %s", fn, got)
+			continue
+		}
+		if _, err := time.Parse(time.RFC3339Nano, strings.TrimSuffix(stamp, "');")); err != nil {
+			t.Errorf("%s: %v", fn, err)
+		}
 	}
 }
 
