@@ -225,120 +225,114 @@ var javaToGoTimeTokens = []struct{ java, golang string }{
 	{"E", "Mon"},
 }
 
-// javaDateTimeFormatToGolangFormat converts java date/time format into go date/time format
-func javaDateTimeFormatToGolangFormat(format string) string {
-	var b strings.Builder
-	b.Grow(len(format))
-	for i := 0; i < len(format); {
-		if format[i] == '\'' {
-			i = appendJavaQuoted(format, i, &b)
-			continue
-		}
-		if n, repl, ok := matchJavaTimeRun(format, i); ok {
-			b.WriteString(repl)
-			i += n
-			continue
-		}
-		if tok, repl, ok := matchJavaTimeToken(format, i); ok {
-			b.WriteString(repl)
-			i += len(tok)
-			continue
-		}
-		b.WriteByte(format[i])
-		i++
+// javaToGoTimeLayouts looks up the Go layout of a Java token
+var javaToGoTimeLayouts = func() map[string]string {
+	m := make(map[string]string, len(javaToGoTimeTokens))
+	for _, tok := range javaToGoTimeTokens {
+		m[tok.java] = tok.golang
 	}
-	return b.String()
+	return m
+}()
+
+// javaDateTimeFormatToGolangFormat converts java date/time format into go date/time format.
+// Every Java token starts with a letter and has no letter on either side, so the format is
+// read a word at a time. A word that is a token, or a run of tokens like yyyyMMdd, is
+// converted and any other word, like January or PM, is copied as it is. A format that
+// needs no change is returned without allocating.
+func javaDateTimeFormatToGolangFormat(format string) string {
+	var buf [64]byte
+	b := buf[:0]
+	for i := 0; i < len(format); {
+		c := format[i]
+		if c == '\'' {
+			b, i = appendJavaQuoted(b, format, i)
+			continue
+		}
+		if !isASCIILetter(c) {
+			b = append(b, c)
+			i++
+			continue
+		}
+
+		end := i + 1
+		for end < len(format) && isASCIILetter(format[end]) {
+			end++
+		}
+
+		// zz:zz is the one token with a separator in it
+		if strings.HasPrefix(format[i:], "zz:zz") && (i+5 == len(format) || !isASCIILetter(format[i+5])) {
+			b = append(b, "Z07:00"...)
+			i += 5
+			continue
+		}
+
+		b = appendJavaWord(b, format, i, end)
+		i = end
+	}
+
+	// Comparing does not allocate, so a format that did not change is returned as it is
+	if string(b) == format {
+		return format
+	}
+	return string(b)
 }
 
-// appendJavaQuoted copies a Java quoted literal. ” is one apostrophe.
+// appendJavaWord appends the Go layout of the word format[start:end]. The word is a single
+// token, or a run of tokens written without a separator, such as yyyyMMdd or HHmmss, where at
+// least one token repeats its letter so words like day and May stay as they are. Any other
+// word is copied.
+func appendJavaWord(b []byte, format string, start, end int) []byte {
+	word := format[start:end]
+	if layout, ok := javaToGoTimeLayouts[word]; ok {
+		// Z07:00 and Z0700 are already Go layouts. A Java Z is an offset.
+		if word == "Z" && strings.HasPrefix(format[end:], "07") {
+			return append(b, word...)
+		}
+		return append(b, layout...)
+	}
+
+	mark := len(b)
+	repeated := false
+	for i := 0; i < len(word); {
+		next := i + 1
+		for next < len(word) && word[next] == word[i] {
+			next++
+		}
+		layout, ok := javaToGoTimeLayouts[word[i:next]]
+		if !ok {
+			// Not a run of tokens, copy the word in place of what was written
+			return append(b[:mark], word...)
+		}
+		b = append(b, layout...)
+		repeated = repeated || next-i > 1
+		i = next
+	}
+	if !repeated {
+		return append(b[:mark], word...)
+	}
+	return b
+}
+
+// appendJavaQuoted copies a Java quoted literal. Two apostrophes in a row are one apostrophe.
 // i points at the opening quote. The returned index is the first uncopied byte.
-func appendJavaQuoted(format string, i int, b *strings.Builder) int {
+func appendJavaQuoted(b []byte, format string, i int) ([]byte, int) {
 	if i+1 < len(format) && format[i+1] == '\'' {
-		b.WriteByte('\'')
-		return i + 2
+		return append(b, '\''), i + 2
 	}
 	i++
 	for i < len(format) {
 		if format[i] == '\'' {
 			if i+1 < len(format) && format[i+1] == '\'' {
-				b.WriteByte('\'')
+				b = append(b, '\'')
 				i += 2
 				continue
 			}
-			return i + 1
+			return b, i + 1
 		}
-		b.WriteByte(format[i])
+		b = append(b, format[i])
 		i++
 	}
-	return i
-}
-
-// matchJavaTimeRun converts a run of letters that is nothing but Java tokens written
-// without a separator, such as yyyyMMdd or HHmmss. At least one token has to repeat
-// its letter, so words like day and May stay as they are. It returns the length of
-// the run in format.
-func matchJavaTimeRun(format string, start int) (int, string, bool) {
-	if start > 0 && isASCIILetter(format[start-1]) {
-		return 0, "", false
-	}
-
-	var b strings.Builder
-	end, tokens, repeated := start, 0, false
-	for end < len(format) && isASCIILetter(format[end]) {
-		next := end + 1
-		for next < len(format) && format[next] == format[end] {
-			next++
-		}
-		repl, ok := javaTimeTokenLayout(format[end:next])
-		if !ok {
-			return 0, "", false
-		}
-		b.WriteString(repl)
-		tokens++
-		repeated = repeated || next-end > 1
-		end = next
-	}
-	if tokens < 2 || !repeated {
-		return 0, "", false
-	}
-	return end - start, b.String(), true
-}
-
-func javaTimeTokenLayout(java string) (string, bool) {
-	for _, tok := range javaToGoTimeTokens {
-		if tok.java == java {
-			return tok.golang, true
-		}
-	}
-	return "", false
-}
-
-func matchJavaTimeToken(format string, i int) (string, string, bool) {
-	for _, tok := range javaToGoTimeTokens {
-		end := i + len(tok.java)
-		if end > len(format) || format[i:end] != tok.java {
-			continue
-		}
-		// Z07:00 and Z0700 are already Go layouts. A Java Z is an offset.
-		if tok.java == "Z" && end+2 <= len(format) && format[end:end+2] == "07" {
-			continue
-		}
-		if !javaTokenBounded(format, i, end) {
-			continue
-		}
-		return tok.java, tok.golang, true
-	}
-	return "", "", false
-}
-
-func javaTokenBounded(format string, start, end int) bool {
-	if start > 0 && isASCIILetter(format[start-1]) {
-		return false
-	}
-	if end < len(format) && isASCIILetter(format[end]) {
-		return false
-	}
-	return true
+	return b, i
 }
 
 func isASCIILetter(b byte) bool {

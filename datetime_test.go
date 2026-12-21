@@ -502,6 +502,33 @@ func TestJavaDateTimeFormatToGolangFormat(t *testing.T) {
 	}
 }
 
+// The conversion runs for every date with a format, so it allocates only the result, and
+// nothing when the format is already a Go layout
+func TestJavaDateTimeFormatAllocs(t *testing.T) {
+	for in, want := range map[string]float64{
+		"2006-01-02T15:04:05Z07:00":       0,
+		"Monday, 02 January 2006":         0,
+		"yyyy-MM-dd HH:mm:ss":             1,
+		"yyyyMMddHHmmss":                  1,
+		"EEEE, dd MMMM yyyy 'at' hh:mm a": 1,
+	} {
+		if got := testing.AllocsPerRun(100, func() { _ = javaDateTimeFormatToGolangFormat(in) }); got != want {
+			t.Errorf("%q: %v allocs, want %v", in, got, want)
+		}
+	}
+}
+
+func BenchmarkJavaDateTimeFormatToGolangFormat(b *testing.B) {
+	for _, in := range []string{"yyyy-MM-dd HH:mm:ss", "yyyyMMddHHmmss", "EEEE, dd MMMM yyyy 'at' hh:mm a", "2006-01-02T15:04:05Z07:00"} {
+		b.Run(in, func(b *testing.B) {
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				_ = javaDateTimeFormatToGolangFormat(in)
+			}
+		})
+	}
+}
+
 func TestUnpaddedTimeFormat(t *testing.T) {
 	tests := []struct {
 		in, out string

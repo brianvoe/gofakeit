@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -17,7 +18,6 @@ type SQLOptions struct {
 func SQL(so *SQLOptions) (string, error) { return sqlFunc(GlobalFaker, so) }
 
 func (f *Faker) SQL(so *SQLOptions) (string, error) { return sqlFunc(f, so) }
-
 func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
 	if so.Table == "" {
 		return "", errors.New("must provide table name to generate SQL")
@@ -29,53 +29,58 @@ func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
 		return "", errors.New("must have entry count")
 	}
 
-	var sb strings.Builder
-	sb.WriteString("INSERT INTO " + so.Table + " ")
-
-	// Loop through each field and put together column names
-	var cols []string
-	for _, f := range so.Fields {
-		cols = append(cols, f.Name)
+	// Look up each function once instead of once for every row. Autoincrement has no lookup.
+	funcInfos := make([]*Info, len(so.Fields))
+	for i, field := range so.Fields {
+		if field.Function == "autoincrement" {
+			continue
+		}
+		funcInfos[i] = GetFuncLookup(field.Function)
+		if funcInfos[i] == nil {
+			return "", errors.New("invalid function, " + field.Function + " does not exist")
+		}
 	}
-	sb.WriteString("(" + strings.Join(cols, ", ") + ")")
 
-	sb.WriteString(" VALUES ")
+	var sb strings.Builder
+	sb.WriteString("INSERT INTO ")
+	sb.WriteString(so.Table)
+	sb.WriteString(" (")
+	for i, field := range so.Fields {
+		if i > 0 {
+			sb.WriteString(", ")
+		}
+		sb.WriteString(field.Name)
+	}
+	sb.WriteString(") VALUES ")
+
+	var num [20]byte
 	for i := 0; i < so.Count; i++ {
-		// Start opening value
-		sb.WriteString("(")
+		// Rows are about the same length, so after the first one there is room made for the rest
+		if i == 1 {
+			sb.Grow(sb.Len() * (so.Count - 1))
+		}
 
-		// Now, we need to add all of our fields
-		var endStr string
-		for ii, field := range so.Fields {
-			// Set end of value string
-			endStr = ", "
-			if ii == len(so.Fields)-1 {
-				endStr = ""
+		sb.WriteByte('(')
+		for ii := range so.Fields {
+			if ii > 0 {
+				sb.WriteString(", ")
 			}
 
 			// If autoincrement, add based upon loop
-			if field.Function == "autoincrement" {
-				sb.WriteString(fmt.Sprintf("%d%s", i+1, endStr))
+			funcInfo := funcInfos[ii]
+			if funcInfo == nil {
+				sb.Write(strconv.AppendInt(num[:0], int64(i+1), 10))
 				continue
 			}
 
-			// Get the function info for the field
-			funcInfo := GetFuncLookup(field.Function)
-			if funcInfo == nil {
-				return "", errors.New("invalid function, " + field.Function + " does not exist")
-			}
-
 			// Generate the value
-			val, err := funcInfo.Generate(f, &field.Params, funcInfo)
+			val, err := funcInfo.Generate(f, &so.Fields[ii].Params, funcInfo)
 			if err != nil {
 				return "", err
 			}
 
-			// Convert the output value to the proper SQL type
-			convertType := sqlConvertType(funcInfo.Output, val)
-
-			// If its the last field, we need to close the value
-			sb.WriteString(convertType + endStr)
+			// Write the value as the proper SQL type
+			sqlWriteValue(&sb, funcInfo.Output, val)
 		}
 
 		// If its the last value, we need to close the value
@@ -89,25 +94,48 @@ func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
 	return sb.String(), nil
 }
 
-// sqlConvertType will take in a type and value and convert it to the proper SQL type
-func sqlConvertType(t string, val any) string {
+// sqlWriteValue writes a value as the proper SQL type. Strings, bytes and times are quoted.
+func sqlWriteValue(sb *strings.Builder, t string, val any) {
 	if tm, ok := val.(time.Time); ok {
-		return sqlQuote(tm.Format(time.RFC3339Nano))
+		var buf [64]byte
+		sb.WriteByte('\'')
+		sb.Write(tm.AppendFormat(buf[:0], time.RFC3339Nano))
+		sb.WriteByte('\'')
+		return
 	}
 
 	switch t {
 	case "string":
-		return sqlQuote(fmt.Sprintf("%v", val))
+		if s, ok := val.(string); ok {
+			sqlWriteQuoted(sb, s)
+		} else {
+			sqlWriteQuoted(sb, fmt.Sprint(val))
+		}
 	case "[]byte":
-		return sqlQuote(fmt.Sprintf("%s", val))
+		if b, ok := val.([]byte); ok {
+			sqlWriteQuoted(sb, string(b))
+		} else {
+			sqlWriteQuoted(sb, fmt.Sprintf("%s", val))
+		}
 	default:
-		return fmt.Sprintf("%v", val)
+		fmt.Fprint(sb, val)
 	}
 }
 
-// sqlQuote puts a string between single quotes, a single quote inside it is written twice
-func sqlQuote(s string) string {
-	return `'` + strings.ReplaceAll(s, `'`, `''`) + `'`
+// sqlWriteQuoted writes a string between single quotes, a single quote inside it is written twice
+func sqlWriteQuoted(sb *strings.Builder, s string) {
+	sb.WriteByte('\'')
+	for {
+		i := strings.IndexByte(s, '\'')
+		if i < 0 {
+			break
+		}
+		sb.WriteString(s[:i+1])
+		sb.WriteByte('\'')
+		s = s[i+1:]
+	}
+	sb.WriteString(s)
+	sb.WriteByte('\'')
 }
 
 func addDatabaseSQLLookup() {

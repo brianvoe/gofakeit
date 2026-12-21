@@ -113,6 +113,41 @@ func TestSQLAll(t *testing.T) {
 	}
 }
 
+// Values are written straight into the output, so the allocations do not grow with the rows
+func TestSQLAllocs(t *testing.T) {
+	AddFuncLookup("sqlallocs", Info{
+		Category: "custom",
+		Output:   "string",
+		Generate: func(f *Faker, m *MapParams, info *Info) (any, error) { return "O'Brien", nil },
+	})
+	defer RemoveFuncLookup("sqlallocs")
+
+	f := New(11)
+	allocs := func(count int) float64 {
+		so := &SQLOptions{Table: "people", Count: count, Fields: []Field{{Name: "id", Function: "autoincrement"}, {Name: "name", Function: "sqlallocs"}}}
+		return testing.AllocsPerRun(20, func() { _, _ = f.SQL(so) })
+	}
+	if few, many := allocs(10), allocs(1000); many > few+2 {
+		t.Errorf("10 rows took %v allocs and 1000 rows took %v", few, many)
+	}
+}
+
+func BenchmarkSQL(b *testing.B) {
+	f := New(11)
+	so := &SQLOptions{Table: "people", Count: 100, Fields: []Field{
+		{Name: "id", Function: "autoincrement"},
+		{Name: "first_name", Function: "firstname"},
+		{Name: "price", Function: "price"},
+		{Name: "created_at", Function: "pastdate"},
+	}}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		if _, err := f.SQL(so); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func TestSQLTimeValues(t *testing.T) {
 	for _, fn := range []string{"pastdate", "futuredate"} {
 		got, err := New(11).SQL(&SQLOptions{
