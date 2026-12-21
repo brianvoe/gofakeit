@@ -289,6 +289,14 @@ func anyToString(a any) string {
 		return string(bytes)
 	}
 
+	// A type with its own text form, like time.Time, is written as that text. As json it would be
+	// written with quotes around it.
+	if tm, ok := a.(encoding.TextMarshaler); ok {
+		if text, err := tm.MarshalText(); err == nil {
+			return string(text)
+		}
+	}
+
 	// If it's a struct, map, or slice, convert to JSON
 	switch reflect.TypeOf(a).Kind() {
 	case reflect.Struct, reflect.Map, reflect.Slice:

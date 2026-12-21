@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestGenerate(t *testing.T) {
@@ -390,6 +391,23 @@ func TestFixedWidthNoOptions(t *testing.T) {
 		t.Fatal(err.Error())
 	}
 
+}
+
+// A time used to be written as json, with quotes around it, like "2026-12-20T10:37:45.243477-06:00"
+func TestFixedWidthTime(t *testing.T) {
+	for _, fn := range []string{"pastdate", "futuredate"} {
+		got, err := New(11).FixedWidth(&FixedWidthOptions{RowCount: 1, Fields: []Field{{Name: "t", Function: fn}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		lines := strings.Split(got, "\n")
+		if len(lines) != 2 {
+			t.Fatalf("%s: expected a header and one row, got %q", fn, got)
+		}
+		if _, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(lines[1])); err != nil {
+			t.Errorf("%s: %v", fn, err)
+		}
+	}
 }
 
 func BenchmarkFixedWidthLookup100(b *testing.B) {

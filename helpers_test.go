@@ -3,7 +3,9 @@ package gofakeit
 import (
 	"fmt"
 	"math"
+	"net"
 	"testing"
+	"time"
 )
 
 // checkUniformCounts checks that every value from lo to hi came up about as often as the others:
@@ -395,6 +397,8 @@ func TestAnyToString(t *testing.T) {
 		{input: []int{1, 2, 3}, want: "[1,2,3]"},
 		{input: map[string]int{"a": 1, "b": 2}, want: `{"a":1,"b":2}`},
 		{input: []byte("hello world"), want: "hello world"},
+		{input: time.Date(2026, 12, 20, 10, 37, 45, 243477000, time.FixedZone("", -6*3600)), want: "2026-12-20T10:37:45.243477-06:00"},
+		{input: net.IPv4(192, 168, 0, 1), want: "192.168.0.1"},
 		{input: nil, want: ""},
 	}
 
