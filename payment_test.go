@@ -449,6 +449,39 @@ func BenchmarkBitcoinAddress(b *testing.B) {
 	}
 }
 
+func ExampleNanoAddress() {
+	Seed(11)
+	fmt.Println(NanoAddress())
+
+	// Output: nano_1koum6sgo538q1xha5szj8pwg3jz7ezuzbjo8pjuo5qbjhcaah4x1b54m17w
+}
+
+func ExampleFaker_NanoAddress() {
+	f := New(11)
+	fmt.Println(f.NanoAddress())
+
+	// Output: nano_1koum6sgo538q1xha5szj8pwg3jz7ezuzbjo8pjuo5qbjhcaah4x1b54m17w
+}
+
+func TestNanoAddress(t *testing.T) {
+	f := New(11)
+
+	// nano_ followed by 60 characters of Nano's base32 alphabet (no 0, 2, l and v), the first being 1 or 3
+	address := regexp.MustCompile(`^nano_[13][13-9a-km-uw-z]{59}$`)
+	for range 10000 {
+		got := f.NanoAddress()
+		if !address.MatchString(got) {
+			t.Fatalf("nano address %q is not a nano_ address in Nano's base32 alphabet", got)
+		}
+	}
+}
+
+func BenchmarkNanoAddress(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		NanoAddress()
+	}
+}
+
 func ExampleBitcoinPrivateKey() {
 	Seed(11)
 	fmt.Println(BitcoinPrivateKey())

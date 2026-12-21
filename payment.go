@@ -283,6 +283,22 @@ func bitcoinPrivateKey(f *Faker) string {
 	return "5" + randomString(f, []string{"H", "J", "K"}) + b.String()
 }
 
+// NanoAddress will generate a random Nano (XNO) address: nano_ followed by 60 characters of Nano's base32 alphabet
+func NanoAddress() string { return nanoAddress(GlobalFaker) }
+
+// NanoAddress will generate a random Nano (XNO) address: nano_ followed by 60 characters of Nano's base32 alphabet
+func (f *Faker) NanoAddress() string { return nanoAddress(f) }
+
+func nanoAddress(f *Faker) string {
+	var b strings.Builder
+	b.WriteString("nano_")
+	b.WriteString(randomString(f, []string{"1", "3"}))
+	for range 59 {
+		b.WriteString(randCharacter(f, nanoBase32))
+	}
+	return b.String()
+}
+
 func BankName() string { return bankName(GlobalFaker) }
 
 func (f *Faker) BankName() string { return bankName(f) }
@@ -522,6 +538,21 @@ func addPaymentLookup() {
 			"bitcoin", "btc", "wallet", "blockchain", "public", "key", "hash", "base58",
 		},
 		Generate: func(f *Faker, m *MapParams, info *Info) (any, error) { return bitcoinAddress(f), nil },
+	})
+
+	AddFuncLookup("nanoaddress", Info{
+		Display:     "Nano Address",
+		Category:    "payment",
+		Description: "Public account address used to send and receive Nano (XNO)",
+		Example:     "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3",
+		Output:      "string",
+		Aliases: []string{
+			"xno address", "nano wallet", "nano account", "crypto address", "payment address",
+		},
+		Keywords: []string{
+			"nano", "xno", "wallet", "account", "block-lattice", "public", "base32",
+		},
+		Generate: func(f *Faker, m *MapParams, info *Info) (any, error) { return nanoAddress(f), nil },
 	})
 
 	AddFuncLookup("bitcoinprivatekey", Info{

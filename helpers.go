@@ -25,6 +25,7 @@ const hashtag = '#'
 const questionmark = '?'
 const dash = '-'
 const base58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+const nanoBase32 = "13456789abcdefghijkmnopqrstuwxyz"
 const minUint = 0
 const maxUint = ^uint(0)
 const minInt = -maxInt - 1
