@@ -152,6 +152,7 @@ func TestXMLSingle(t *testing.T) {
 			}, nil
 		},
 	})
+	defer RemoveFuncLookup("randmap")
 
 	value, err := XML(&XMLOptions{
 		Type:        "single",
@@ -193,6 +194,7 @@ func TestXMLArray(t *testing.T) {
 			}, nil
 		},
 	})
+	defer RemoveFuncLookup("randmap")
 
 	value, err := XML(&XMLOptions{
 		Type:          "array",

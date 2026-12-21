@@ -478,6 +478,7 @@ func TestJSONRawMessageWithCustomFuncTag(t *testing.T) {
 			return marshal, nil
 		},
 	})
+	defer RemoveFuncLookup("customjsontest")
 
 	type J struct {
 		Field json.RawMessage `json:"field" fake:"customjsontest"`
@@ -513,6 +514,7 @@ func TestJSONRawMessageWithInvalidCustomFuncTag(t *testing.T) {
 			return result, nil
 		},
 	})
+	defer RemoveFuncLookup("invalidjsontest")
 
 	type J struct {
 		Field json.RawMessage `json:"field" fake:"invalidjsontest"`
