@@ -482,6 +482,20 @@ func BenchmarkNanoAddress(b *testing.B) {
 	}
 }
 
+// The length is known up front, so an address or key allocates only the result
+func TestCryptoAllocs(t *testing.T) {
+	f := New(11)
+	for name, fn := range map[string]func() string{
+		"BitcoinAddress":    f.BitcoinAddress,
+		"BitcoinPrivateKey": f.BitcoinPrivateKey,
+		"NanoAddress":       f.NanoAddress,
+	} {
+		if got := testing.AllocsPerRun(100, func() { _ = fn() }); got != 1 {
+			t.Errorf("%s: %v allocs, want 1", name, got)
+		}
+	}
+}
+
 func ExampleBitcoinPrivateKey() {
 	Seed(11)
 	fmt.Println(BitcoinPrivateKey())

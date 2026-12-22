@@ -262,11 +262,15 @@ func (f *Faker) BitcoinAddress() string { return bitcoinAddress(f) }
 
 func bitcoinAddress(f *Faker) string {
 	prefix := randomString(f, []string{"1", "3"})
+	size := number(f, 25, 34)
+
 	var b strings.Builder
-	for range number(f, 25, 34) {
+	b.Grow(len(prefix) + size)
+	b.WriteString(prefix)
+	for range size {
 		b.WriteString(randCharacter(f, base58))
 	}
-	return prefix + b.String()
+	return b.String()
 }
 
 // BitcoinPrivateKey will generate a random bitcoin private key base58 consisting of numbers, upper and lower characters
@@ -276,11 +280,14 @@ func BitcoinPrivateKey() string { return bitcoinPrivateKey(GlobalFaker) }
 func (f *Faker) BitcoinPrivateKey() string { return bitcoinPrivateKey(f) }
 
 func bitcoinPrivateKey(f *Faker) string {
-	var b strings.Builder
-	for range 49 {
-		b.WriteString(randCharacter(f, base58))
+	// The second character is picked last, so a seed keeps giving the same key
+	var b [51]byte
+	b[0] = '5'
+	for i := 2; i < len(b); i++ {
+		b[i] = randCharacter(f, base58)[0]
 	}
-	return "5" + randomString(f, []string{"H", "J", "K"}) + b.String()
+	b[1] = randomString(f, []string{"H", "J", "K"})[0]
+	return string(b[:])
 }
 
 // NanoAddress will generate a random Nano (XNO) address: nano_ followed by 60 characters of Nano's base32 alphabet
@@ -291,6 +298,7 @@ func (f *Faker) NanoAddress() string { return nanoAddress(f) }
 
 func nanoAddress(f *Faker) string {
 	var b strings.Builder
+	b.Grow(len("nano_") + 60)
 	b.WriteString("nano_")
 	b.WriteString(randomString(f, []string{"1", "3"}))
 	for range 59 {
@@ -547,7 +555,7 @@ func addPaymentLookup() {
 		Example:     "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3",
 		Output:      "string",
 		Aliases: []string{
-			"xno address", "nano wallet", "nano account", "crypto address", "payment address",
+			"xno address", "nano wallet", "nano account",
 		},
 		Keywords: []string{
 			"nano", "xno", "wallet", "account", "block-lattice", "public", "base32",
