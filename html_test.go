@@ -2,6 +2,8 @@ package gofakeit
 
 import (
 	"fmt"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -68,6 +70,25 @@ func TestSvgShapeCount(t *testing.T) {
 		counts = append(counts, strings.Count(svg, "<rect")-1)
 	}
 	checkUniformCounts(t, "svg shapes", 10, 20, counts)
+}
+
+func TestSvgReusableOptions(t *testing.T) {
+	for _, initial := range []SVGOptions{
+		{},
+		{Height: 150},
+		{Width: 100, Height: 100, Type: "rect", Colors: []string{"#000000"}},
+	} {
+		options := initial
+		options.Colors = slices.Clone(initial.Colors)
+		first := New(11).Svg(&options)
+		second := New(11).Svg(&options)
+		if first != second {
+			t.Errorf("same seed and options %+v produced different SVGs", initial)
+		}
+		if !reflect.DeepEqual(options, initial) {
+			t.Errorf("Svg modified options: got %+v, want %+v", options, initial)
+		}
+	}
 }
 
 func ExampleSvg() {

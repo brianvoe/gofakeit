@@ -29,17 +29,19 @@ type SVGOptions struct {
 	Colors []string
 }
 
-// Generate a random svg generator
+// Svg generates a random SVG without modifying the provided options.
 func Svg(options *SVGOptions) string { return svg(GlobalFaker, options) }
 
-// Generate a random svg generator
+// Svg generates a random SVG without modifying the provided options.
 func (f *Faker) Svg(options *SVGOptions) string { return svg(f, options) }
 
 func svg(f *Faker, options *SVGOptions) string {
-	// If options is nil, set it to empty struct
-	if options == nil {
-		options = &SVGOptions{}
+	// Fill defaults in a local copy so callers can reuse their options.
+	var localOptions SVGOptions
+	if options != nil {
+		localOptions = *options
 	}
+	options = &localOptions
 
 	// If options height and weight is not set, set it to random number between 100 and 500
 	if options.Width == 0 {
