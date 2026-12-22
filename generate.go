@@ -45,7 +45,7 @@ func (f *Faker) Generate(dataVal string) (string, error) { return generate(f, da
 
 func generate(f *Faker, dataVal string) (string, error) {
 	// Replace # with numbers and ? with letters
-	dataVal = replaceWithNumbersAndLetters(f, dataVal)
+	dataVal = restoreRegexParams(replaceWithNumbersAndLetters(f, dataVal), dataVal)
 
 	// Check if string has any replaceable values
 	if !strings.Contains(dataVal, "{") {
@@ -69,21 +69,7 @@ func generate(f *Faker, dataVal string) (string, error) {
 		// Append everything before the brace
 		result.WriteString(dataVal[i:start])
 
-		// Find matching closing brace (handle nested brackets)
-		end := -1
-		depth := 0
-		for j := start; j < len(dataVal); j++ {
-			if dataVal[j] == '{' {
-				depth++
-			} else if dataVal[j] == '}' {
-				depth--
-				if depth == 0 {
-					end = j
-					break
-				}
-			}
-		}
-
+		end := closingBrace(dataVal, start)
 		if end == -1 {
 			// No closing brace, append rest and break
 			result.WriteString(dataVal[start:])
@@ -141,6 +127,52 @@ func generate(f *Faker, dataVal string) (string, error) {
 	}
 
 	return result.String(), nil
+}
+
+// closingBrace returns the index of the brace that closes the one at start (handles nested
+// brackets), or -1 if there is none
+func closingBrace(str string, start int) int {
+	depth := 0
+	for i := start; i < len(str); i++ {
+		switch str[i] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return i
+			}
+		}
+	}
+	return -1
+}
+
+// restoreRegexParams puts back the # and ? of every {regex:...} in the original string, they are
+// part of the pattern. Replacing them doesn't change the length, so the positions still match.
+func restoreRegexParams(replaced, original string) string {
+	if replaced == original {
+		return original
+	}
+
+	const prefix = "{regex:"
+	var result strings.Builder
+	last := 0
+	for {
+		start := strings.Index(original[last:], prefix)
+		if start == -1 {
+			break
+		}
+		start += last
+		end := closingBrace(original, start)
+		if end == -1 {
+			break
+		}
+		result.WriteString(replaced[last:start])
+		result.WriteString(original[start:end])
+		last = end
+	}
+	result.WriteString(replaced[last:])
+	return result.String()
 }
 
 // FixedWidthOptions defines values needed for csv generation

@@ -597,6 +597,30 @@ func TestRegexAlternateFits(t *testing.T) {
 	}
 }
 
+func TestGenerate_RegexKeepsPlaceholders(t *testing.T) {
+	f := New(11)
+
+	for template, pattern := range map[string]string{
+		"{regex:colou?r}":                 `^colou?r$`,
+		"{regex:#[0-9a-f]{6}}":            `^#[0-9a-f]{6}$`,
+		"{regex:(?:ab|cd)#?}":             `^(ab|cd)#?$`,
+		"##-{regex:a?b#}-??":              `^\d\d-a?b#-[a-zA-Z]{2}$`,
+		"{regex:x?}{regex:y?}":            `^x?y?$`,
+		"{generate:{regex:colou?r} ## ?}": `^colou?r \d\d [a-zA-Z]$`,
+		"{nope:#?}":                       `^\{nope:\d[a-zA-Z]\}$`,
+	} {
+		for i := 0; i < 100; i++ {
+			got, err := f.Generate(template)
+			if err != nil {
+				t.Fatalf("%s: %v", template, err)
+			}
+			if !regexp.MustCompile(pattern).MatchString(got) {
+				t.Fatalf("%s generated %q, it should match %s", template, got, pattern)
+			}
+		}
+	}
+}
+
 func TestRegex_Struct(t *testing.T) {
 	Seed(11)
 
