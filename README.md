@@ -730,6 +730,7 @@ AchRouting() string
 AchAccount() string
 BitcoinAddress() string
 BitcoinPrivateKey() string
+NanoAddress() string
 BankName() string
 BankType() string
 ```
