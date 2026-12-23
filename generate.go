@@ -150,12 +150,13 @@ func closingBrace(str string, start int) int {
 // restoreRegexParams puts back the # and ? of every {regex:...} in the original string, they are
 // part of the pattern. Replacing them doesn't change the length, so the positions still match.
 func restoreRegexParams(replaced, original string) string {
-	if replaced == original {
-		return original
+	const prefix = "{regex:"
+	if replaced == original || !strings.Contains(original, prefix) {
+		return replaced
 	}
 
-	const prefix = "{regex:"
 	var result strings.Builder
+	result.Grow(len(original))
 	last := 0
 	for {
 		start := strings.Index(original[last:], prefix)

@@ -597,6 +597,14 @@ func TestRegexAlternateFits(t *testing.T) {
 	}
 }
 
+// A template without a regex has nothing to put back, so only the replaced string is allocated
+func TestGeneratePlaceholderAllocs(t *testing.T) {
+	f := New(11)
+	if got := testing.AllocsPerRun(100, func() { _, _ = f.Generate("###-###-####") }); got != 1 {
+		t.Errorf("got %v allocs, want 1", got)
+	}
+}
+
 func TestGenerate_RegexKeepsPlaceholders(t *testing.T) {
 	f := New(11)
 
