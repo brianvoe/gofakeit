@@ -34,8 +34,8 @@ func address(f *Faker) *AddressInfo {
 	var unitStr string
 	var unitField string
 	if randIntRange(f, 1, 10) <= 3 {
-		unitStr = ", " + unit(f)
 		unitField = unit(f)
+		unitStr = ", " + unitField
 	}
 
 	addressStr := street + unitStr + ", " + city + ", " + state + " " + zip
