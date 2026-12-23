@@ -1,6 +1,7 @@
 package gofakeit
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -346,5 +347,48 @@ func TestSQLNilTable(t *testing.T) {
 
 	if err == nil {
 		t.Fatal("should have failed for no table")
+	}
+}
+
+func TestSQLNestedValues(t *testing.T) {
+	weighted := NewMapParams()
+	for _, option := range []string{"it's", "it's"} {
+		weighted.Add("options", option)
+		weighted.Add("weights", "1")
+	}
+	tests := []struct {
+		field Field
+		want  func(value string) bool
+	}{
+		{Field{Name: "a", Function: "nicecolors"}, func(value string) bool {
+			var colors []string
+			return json.Unmarshal([]byte(value), &colors) == nil && len(colors) > 0
+		}},
+		{Field{Name: "a", Function: "car"}, func(value string) bool {
+			var car CarInfo
+			return json.Unmarshal([]byte(value), &car) == nil && car.Brand != ""
+		}},
+		{Field{Name: "a", Function: "map"}, func(value string) bool {
+			var m map[string]any
+			return json.Unmarshal([]byte(value), &m) == nil && len(m) > 0
+		}},
+		{Field{Name: "a", Function: "weighted", Params: *weighted}, func(value string) bool {
+			return value == "it's"
+		}},
+	}
+	for _, tt := range tests {
+		got, err := New(11).SQL(&SQLOptions{Table: "things", Count: 1, Fields: []Field{tt.field}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		value, ok := strings.CutPrefix(got, "INSERT INTO things (a) VALUES ('")
+		if !ok || !strings.HasSuffix(value, "');") || !sqlStringsClosed(got) {
+			t.Errorf("%s: expected a quoted value, got %s", tt.field.Function, got)
+			continue
+		}
+		value = strings.ReplaceAll(strings.TrimSuffix(value, "');"), "''", "'")
+		if !tt.want(value) {
+			t.Errorf("%s: unexpected value %s", tt.field.Function, value)
+		}
 	}
 }
