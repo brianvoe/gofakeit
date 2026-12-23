@@ -435,20 +435,12 @@ func rInt(f *Faker, t reflect.Type, v reflect.Value, tag string) error {
 			return err
 		}
 
-		switch i := value.(type) {
-		case int:
-			v.SetInt(int64(i))
-		case int8:
-			v.SetInt(int64(i))
-		case int16:
-			v.SetInt(int64(i))
-		case int32:
-			v.SetInt(int64(i))
-		case int64:
-			v.SetInt(int64(i))
-		default:
-			return errors.New("call to Fake method did not return an integer")
+		// The method can return a wider type than the field
+		n := reflect.ValueOf(value).Int()
+		if v.OverflowInt(n) {
+			return fmt.Errorf("call to Fake method returned %v for %s: %w", n, t, strconv.ErrRange)
 		}
+		v.SetInt(n)
 	} else {
 		// If no tag or error converting to int, set with random value
 		switch t.Kind() {
@@ -487,20 +479,12 @@ func rUint(f *Faker, t reflect.Type, v reflect.Value, tag string) error {
 			return err
 		}
 
-		switch i := value.(type) {
-		case uint:
-			v.SetUint(uint64(i))
-		case uint8:
-			v.SetUint(uint64(i))
-		case uint16:
-			v.SetUint(uint64(i))
-		case uint32:
-			v.SetUint(uint64(i))
-		case uint64:
-			v.SetUint(uint64(i))
-		default:
-			return errors.New("call to Fake method did not return an unsigned integer")
+		// The method can return a wider type than the field
+		n := reflect.ValueOf(value).Uint()
+		if v.OverflowUint(n) {
+			return fmt.Errorf("call to Fake method returned %v for %s: %w", n, t, strconv.ErrRange)
 		}
+		v.SetUint(n)
 	} else {
 		// If no tag or error converting to uint, set with random value
 		switch t.Kind() {
@@ -539,14 +523,12 @@ func rFloat(f *Faker, t reflect.Type, v reflect.Value, tag string) error {
 			return err
 		}
 
-		switch i := value.(type) {
-		case float32:
-			v.SetFloat(float64(i))
-		case float64:
-			v.SetFloat(float64(i))
-		default:
-			return errors.New("call to Fake method did not return a float")
+		// The method can return a wider type than the field
+		n := reflect.ValueOf(value).Float()
+		if v.OverflowFloat(n) {
+			return fmt.Errorf("call to Fake method returned %v for %s: %w", n, t, strconv.ErrRange)
 		}
+		v.SetFloat(n)
 	} else {
 		// If no tag or error converting to float, set with random value
 		switch t.Kind() {

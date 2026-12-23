@@ -1,9 +1,11 @@
 package gofakeit
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"reflect"
+	"strconv"
 	"testing"
 )
 
@@ -161,4 +163,48 @@ func ExampleFakeable_employee() {
 	// Output: gofakeit.employee{Name:"Julio Hicks", CallCountPerHour:17}
 	// gofakeit.employee{Name:"Autumn Berge", CallCountPerHour:8}
 	// gofakeit.employee{Name:"Mohammed Rutherford", CallCountPerHour:10}
+}
+
+// Each Fake method returns a wider type than its own
+type wideInt8 int8
+type wideUint8 uint8
+type wideFloat32 float32
+
+var wideFakeValue any
+
+func (wideInt8) Fake(*Faker) (any, error)    { return wideFakeValue, nil }
+func (wideUint8) Fake(*Faker) (any, error)   { return wideFakeValue, nil }
+func (wideFloat32) Fake(*Faker) (any, error) { return wideFakeValue, nil }
+
+// A value too big for the field used to wrap, 200 became -56 in an int8
+func TestFakeableOverflow(t *testing.T) {
+	defer func() { wideFakeValue = nil }()
+
+	tests := []struct {
+		field    any
+		value    any
+		want     string
+		overflow bool
+	}{
+		{field: new(wideInt8), value: int(127), want: "127"},
+		{field: new(wideInt8), value: int64(-128), want: "-128"},
+		{field: new(wideInt8), value: int(200), want: "0", overflow: true},
+		{field: new(wideInt8), value: int64(-129), want: "0", overflow: true},
+		{field: new(wideUint8), value: uint(255), want: "255"},
+		{field: new(wideUint8), value: uint64(256), want: "0", overflow: true},
+		{field: new(wideFloat32), value: float64(1.5), want: "1.5"},
+		{field: new(wideFloat32), value: math.Inf(1), want: "+Inf"},
+		{field: new(wideFloat32), value: float64(1e39), want: "0", overflow: true},
+	}
+
+	for _, tt := range tests {
+		wideFakeValue = tt.value
+		err := New(11).Struct(tt.field)
+		if tt.overflow != errors.Is(err, strconv.ErrRange) || (!tt.overflow && err != nil) {
+			t.Errorf("%T from %v: overflow should be %v, got error %v", tt.field, tt.value, tt.overflow, err)
+		}
+		if got := fmt.Sprint(reflect.ValueOf(tt.field).Elem()); got != tt.want {
+			t.Errorf("%T from %v: got %s, want %s", tt.field, tt.value, got, tt.want)
+		}
+	}
 }
