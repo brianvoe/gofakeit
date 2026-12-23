@@ -62,7 +62,51 @@ func dice(f *Faker, numDice uint, sides []uint) []uint {
 	return dice
 }
 
+// WouldYouRather generates a question with two distinct choices.
+func WouldYouRather() string { return wouldYouRather(GlobalFaker) }
+
+// WouldYouRather generates a question with two distinct choices.
+func (f *Faker) WouldYouRather() string { return wouldYouRather(f) }
+
+func wouldYouRather(f *Faker) string {
+	choices := [...]string{
+		"live in a treehouse",
+		"travel back in time",
+		"explore the deep sea",
+		"learn every language",
+		"play every instrument",
+		"fly like a bird",
+		"talk to animals",
+		"spend a year in space",
+		"have a personal chef",
+		"become invisible at will",
+		"discover a new planet",
+		"read minds",
+	}
+
+	first := f.IntN(len(choices))
+	second := f.IntN(len(choices) - 1)
+	// Skip the first choice without drawing again.
+	if second >= first {
+		second++
+	}
+	return "Would you rather " + choices[first] + " or " + choices[second] + "?"
+}
+
 func addGameLookup() {
+	AddFuncLookup("wouldyourather", Info{
+		Display:     "Would You Rather",
+		Category:    "game",
+		Description: "A question asking the player to choose between two different scenarios",
+		Example:     "Would you rather live in a treehouse or talk to animals?",
+		Output:      "string",
+		Aliases:     []string{"would you prefer", "this or that", "either or"},
+		Keywords:    []string{"question", "choice", "preference", "dilemma", "icebreaker", "party"},
+		Generate: func(f *Faker, m *MapParams, info *Info) (any, error) {
+			return wouldYouRather(f), nil
+		},
+	})
+
 	AddFuncLookup("gamertag", Info{
 		Display:     "Gamertag",
 		Category:    "game",

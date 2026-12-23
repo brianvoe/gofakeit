@@ -3,6 +3,7 @@ package gofakeit
 import (
 	"fmt"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -32,6 +33,33 @@ func TestGamertag(t *testing.T) {
 func BenchmarkGamertag(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		Gamertag()
+	}
+}
+
+func TestWouldYouRather(t *testing.T) {
+	f := New(11)
+	template := New(11)
+	for range 100 {
+		question := f.WouldYouRather()
+		got, err := template.Generate("{wouldyourather}")
+		if err != nil || got != question {
+			t.Fatalf("Generate returned %q, %v, want %q", got, err, question)
+		}
+
+		choices, ok := strings.CutPrefix(question, "Would you rather ")
+		if !ok || !strings.HasSuffix(choices, "?") {
+			t.Fatalf("unexpected question format: %q", question)
+		}
+		left, right, ok := strings.Cut(strings.TrimSuffix(choices, "?"), " or ")
+		if !ok || left == "" || right == "" || left == right {
+			t.Fatalf("expected two different choices in %q", question)
+		}
+	}
+}
+
+func BenchmarkWouldYouRather(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		WouldYouRather()
 	}
 }
 
