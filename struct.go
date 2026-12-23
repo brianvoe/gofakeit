@@ -423,7 +423,7 @@ func rInt(f *Faker, t reflect.Type, v reflect.Value, tag string) error {
 			return err
 		}
 
-		i, err := strconv.ParseInt(genStr, 10, 64)
+		i, err := strconv.ParseInt(genStr, 10, t.Bits())
 		if err != nil {
 			return err
 		}
@@ -475,7 +475,7 @@ func rUint(f *Faker, t reflect.Type, v reflect.Value, tag string) error {
 			return err
 		}
 
-		u, err := strconv.ParseUint(genStr, 10, 64)
+		u, err := strconv.ParseUint(genStr, 10, t.Bits())
 		if err != nil {
 			return err
 		}
@@ -527,7 +527,7 @@ func rFloat(f *Faker, t reflect.Type, v reflect.Value, tag string) error {
 			return err
 		}
 
-		f, err := strconv.ParseFloat(genStr, 64)
+		f, err := strconv.ParseFloat(genStr, t.Bits())
 		if err != nil {
 			return err
 		}

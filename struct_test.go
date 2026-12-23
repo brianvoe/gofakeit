@@ -1,10 +1,12 @@
 package gofakeit
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -586,6 +588,31 @@ func TestStructToFloat(t *testing.T) {
 	}
 	if sf.FloatGenerate != 87.473328 {
 		t.Errorf("FloatGenerate should be 31.477726 but got %f", sf.FloatGenerate)
+	}
+}
+
+func TestStructNumericTagOverflow(t *testing.T) {
+	f := New(11)
+
+	signed := struct {
+		Value int8 `fake:"{number:128,128}"`
+	}{Value: 7}
+	if err := f.Struct(&signed); !errors.Is(err, strconv.ErrRange) || signed.Value != 7 {
+		t.Errorf("int8: got %v, %v; want unchanged value 7 and a range error", signed.Value, err)
+	}
+
+	unsigned := struct {
+		Value uint8 `fake:"256"`
+	}{Value: 7}
+	if err := f.Struct(&unsigned); !errors.Is(err, strconv.ErrRange) || unsigned.Value != 7 {
+		t.Errorf("uint8: got %v, %v; want unchanged value 7 and a range error", unsigned.Value, err)
+	}
+
+	decimal := struct {
+		Value float32 `fake:"1e39"`
+	}{Value: 7}
+	if err := f.Struct(&decimal); !errors.Is(err, strconv.ErrRange) || decimal.Value != 7 {
+		t.Errorf("float32: got %v, %v; want unchanged value 7 and a range error", decimal.Value, err)
 	}
 }
 
