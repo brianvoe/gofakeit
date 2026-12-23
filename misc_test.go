@@ -57,6 +57,28 @@ func TestShuffleAnySlice(t *testing.T) {
 	if equalSliceInterface(i, ii) {
 		t.Errorf("shuffle interface resulted in the same permutation, the odds are slim")
 	}
+
+	counts := func(values []any) map[any]int {
+		m := make(map[any]int)
+		for _, v := range values {
+			m[v]++
+		}
+		return m
+	}
+
+	for _, values := range [][]any{
+		{"a", nil},
+		{nil, "a", nil},
+		{"a", 1, true, nil},
+	} {
+		t.Run(fmt.Sprint(values), func(t *testing.T) {
+			want := counts(values)
+			ShuffleAnySlice(values)
+			if got := counts(values); !reflect.DeepEqual(got, want) {
+				t.Errorf("element counts after shuffle: got %v, want %v", got, want)
+			}
+		})
+	}
 }
 
 func ExampleShuffleAnySlice() {
