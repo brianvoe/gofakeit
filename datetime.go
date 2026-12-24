@@ -25,7 +25,8 @@ func PastDate() time.Time { return pastDate(GlobalFaker) }
 func (f *Faker) PastDate() time.Time { return pastDate(f) }
 
 func pastDate(f *Faker) time.Time {
-	return time.Now().Add(time.Hour * -time.Duration(number(f, 1, 12)))
+	// Round removes the clock reading, which would be part of the text of the date
+	return time.Now().Round(0).Add(time.Hour * -time.Duration(number(f, 1, 12)))
 }
 
 // FutureDate will generate a random future time.Time struct
@@ -35,7 +36,7 @@ func FutureDate() time.Time { return futureDate(GlobalFaker) }
 func (f *Faker) FutureDate() time.Time { return futureDate(f) }
 
 func futureDate(f *Faker) time.Time {
-	return time.Now().Add(time.Hour * time.Duration(number(f, 1, 12)))
+	return time.Now().Round(0).Add(time.Hour * time.Duration(number(f, 1, 12)))
 }
 
 // DateRange will generate a random time.Time struct between a start and end date
