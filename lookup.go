@@ -341,7 +341,7 @@ func (i *Info) GetAny(m *MapParams, field string) (any, error) {
 
 	err = json.Unmarshal([]byte(value[0]), &anyValue)
 	if err == nil {
-		return valueBool, nil
+		return anyValue, nil
 	}
 
 	return value[0], nil
