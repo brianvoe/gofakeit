@@ -2,6 +2,7 @@ package gofakeit
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -25,6 +26,16 @@ func TestUsernameHasNoSpaces(t *testing.T) {
 	for range 10000 {
 		if username := f.Username(); strings.Contains(username, " ") {
 			t.Fatalf("Username %q should not contain spaces", username)
+		}
+	}
+}
+
+func TestUsernameCharacters(t *testing.T) {
+	allowed := regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
+	f := New(11)
+	for range 10000 {
+		if username := f.Username(); !allowed.MatchString(username) {
+			t.Fatalf("Username %q should only contain letters, digits, dots, underscores and hyphens", username)
 		}
 	}
 }

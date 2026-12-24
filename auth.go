@@ -19,8 +19,15 @@ func username(f *Faker) string {
 		return username // fallback to raw template if generation fails
 	}
 
-	// Some of the words, such as the adjective "a little bit", contain spaces
-	return strings.ReplaceAll(username, " ", "")
+	// Some of the words, such as the adjective "a little bit" or the programming language "PL/I",
+	// contain characters that don't belong in a username
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.', r == '_', r == '-':
+			return r
+		}
+		return -1
+	}, username)
 }
 
 // Password will generate a random password.
