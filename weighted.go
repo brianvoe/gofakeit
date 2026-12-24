@@ -53,6 +53,11 @@ func weighted(f *Faker, options []any, weights []float32) (any, error) {
 		sumOfWeights += weight
 	}
 
+	// Without any weight there is nothing to pick from
+	if sumOfWeights <= 0 {
+		return nil, errors.New("weights need to add up to more than 0")
+	}
+
 	// Get rand value from a multple of sumOfWeights
 	randSumOfWeights := float64(f.Float32()) * float64(sumOfWeights)
 

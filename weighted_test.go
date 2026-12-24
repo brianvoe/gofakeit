@@ -69,6 +69,27 @@ func TestWeightedStruct(t *testing.T) {
 	}
 }
 
+// zeroSource always draws 0, the lowest value a random source can give
+type zeroSource struct{}
+
+func (zeroSource) Uint64() uint64 { return 0 }
+
+func TestWeightedZeroDraw(t *testing.T) {
+	// An option with a weight of 0 is never picked, not even by the lowest draw
+	f := NewFaker(zeroSource{}, false)
+	got, err := f.Weighted([]any{"never", "always"}, []float32{0, 1})
+	if err != nil || got != "always" {
+		t.Fatalf("Weighted returned %v, %v", got, err)
+	}
+}
+
+func TestWeightedNoWeight(t *testing.T) {
+	got, err := New(11).Weighted([]any{"a", "b"}, []float32{0, 0})
+	if err == nil || err.Error() != "weights need to add up to more than 0" {
+		t.Fatalf("Expected an error about the weights but got %v, %v", got, err)
+	}
+}
+
 func BenchmarkWeighted(b *testing.B) {
 	options := []any{"hello", 2, 6.9}
 	weights := []float32{1, 2, 3}

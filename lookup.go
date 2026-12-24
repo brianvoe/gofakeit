@@ -409,9 +409,11 @@ func (i *Info) GetField(m *MapParams, field string) (*Param, []string, error) {
 func paramDefault(p *Param) []string {
 	// If p.Type is []uint, then we need to convert it to []string
 	if strings.HasPrefix(p.Default, "[") && strings.HasSuffix(p.Default, "]") {
-		if p.Default == "[]" {
+		// For a list [] is an empty list, any other param needs a value as the getters read value[0]
+		if p.Default == "[]" && strings.HasPrefix(p.Type, "[") {
 			return []string{}
 		}
+
 		// Remove [] from type
 		defaultClean := p.Default[1 : len(p.Default)-1]
 

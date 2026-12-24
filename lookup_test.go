@@ -241,6 +241,58 @@ func TestFieldParamsWithoutValue(t *testing.T) {
 	}
 }
 
+func TestMapParamsObjectValue(t *testing.T) {
+	var params MapParams
+	if err := json.Unmarshal([]byte(`{"settings":{"enabled":true}}`), &params); err != nil {
+		t.Fatal(err)
+	}
+
+	info := Info{Params: []Param{{Field: "settings", Type: "map[string]any"}}}
+	got, err := info.GetMap(&params, "settings")
+	if err != nil || got["enabled"] != true {
+		t.Fatalf("GetMap returned %#v, %v", got, err)
+	}
+}
+
+func TestGetAnyJSONObject(t *testing.T) {
+	info := Info{Params: []Param{{Field: "data", Type: "any"}}}
+	params := MapParams{"data": {`{"key":"value"}`}}
+
+	got, err := info.GetAny(&params, "data")
+	obj, ok := got.(map[string]any)
+	if err != nil || !ok || obj["key"] != "value" {
+		t.Fatalf("GetAny returned %#v, %v", got, err)
+	}
+}
+
+func TestEmptyListDefault(t *testing.T) {
+	param := func(paramType string) *Info {
+		return &Info{Params: []Param{{Field: "value", Type: paramType, Default: "[]"}}}
+	}
+
+	// For a list the default [] is an empty list
+	ints, err := param("[]int").GetIntArray(nil, "value")
+	if err != nil || len(ints) != 0 {
+		t.Errorf("GetIntArray returned %v, %v", ints, err)
+	}
+	strs, err := param("[]string").GetStringArray(nil, "value")
+	if err != nil || len(strs) != 0 {
+		t.Errorf("GetStringArray returned %q, %v", strs, err)
+	}
+
+	// Any other param has no list to be empty, reading it used to panic with index out of range
+	str, err := param("string").GetString(nil, "value")
+	if err != nil || str != "" {
+		t.Errorf("GetString returned %q, %v", str, err)
+	}
+	if got, err := param("int").GetInt(nil, "value"); err == nil {
+		t.Errorf("Expected GetInt to return an error but got %v", got)
+	}
+	if got, err := param("map[string]any").GetMap(nil, "value"); err == nil {
+		t.Errorf("Expected GetMap to return an error but got %v", got)
+	}
+}
+
 func TestMapParamsValueUnmarshalJSONFloatNumbers(t *testing.T) {
 	// A number with a decimal point or an exponent is written out in full,
 	// so a whole number like 1.0 (Python's json.dumps writes floats this way) still reads as an int

@@ -32,7 +32,7 @@ func (f *Faker) Struct(v any) error { return structFunc(f, v) }
 func structFunc(f *Faker, v any) error {
 	rv := reflect.ValueOf(v)
 	if !rv.IsValid() || (rv.Kind() == reflect.Pointer && rv.IsNil()) {
-		return fmt.Errorf("cannot populate a nil Struct destination")
+		return errors.New("cannot populate a nil Struct destination")
 	}
 	return r(f, rv.Type(), rv, "", 0, 0)
 }
