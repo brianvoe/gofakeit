@@ -29,6 +29,9 @@ func callFake(faker *Faker, v reflect.Value, possibleKinds ...reflect.Kind) (any
 	if err != nil {
 		return nil, fmt.Errorf("error calling Fake: %w", err)
 	}
+	if fakedValue == nil {
+		return nil, errors.New("Fake returned nil")
+	}
 	k := reflect.TypeOf(fakedValue).Kind()
 	if !containsKind(possibleKinds, k) {
 		return nil, fmt.Errorf("returned value kind %q is not amongst the valid ones: %v", k, possibleKinds)

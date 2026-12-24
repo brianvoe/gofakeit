@@ -208,3 +208,63 @@ func TestFakeableOverflow(t *testing.T) {
 		}
 	}
 }
+
+type nilFake struct {
+	Value string
+}
+
+func (nilFake) Fake(*Faker) (any, error) { return nil, nil }
+
+type typedNilSliceFake []int
+
+func (typedNilSliceFake) Fake(*Faker) (any, error) { return typedNilSliceFake(nil), nil }
+
+type typedNilMapFake map[string]int
+
+func (typedNilMapFake) Fake(*Faker) (any, error) { return typedNilMapFake(nil), nil }
+
+type goodFake string
+
+func (goodFake) Fake(*Faker) (any, error) { return goodFake("ok"), nil }
+
+func TestFakeableNilReturn(t *testing.T) {
+	v := nilFake{Value: "unchanged"}
+	err := New(1).Struct(&v)
+	if err == nil {
+		t.Fatal("expected an error for a nil Fake return, got nil")
+	}
+	if err.Error() != "Fake returned nil" {
+		t.Fatalf("expected error %q, got %q", "Fake returned nil", err)
+	}
+	if v.Value != "unchanged" {
+		t.Fatalf("field changed on error: got %q", v.Value)
+	}
+}
+
+func TestFakeableTypedNil(t *testing.T) {
+	slice := typedNilSliceFake{1, 2, 3}
+	if err := New(1).Struct(&slice); err != nil {
+		t.Fatalf("typed nil slice should remain valid: %v", err)
+	}
+	if slice != nil {
+		t.Fatalf("expected nil slice, got %#v", slice)
+	}
+
+	m := typedNilMapFake{"a": 1}
+	if err := New(1).Struct(&m); err != nil {
+		t.Fatalf("typed nil map should remain valid: %v", err)
+	}
+	if m != nil {
+		t.Fatalf("expected nil map, got %#v", m)
+	}
+}
+
+func TestFakeableNormalStillWorks(t *testing.T) {
+	v := goodFake("")
+	if err := New(1).Struct(&v); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if v != "ok" {
+		t.Fatalf("expected %q, got %q", "ok", v)
+	}
+}
