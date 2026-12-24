@@ -66,12 +66,11 @@ func callFake(faker *Faker, v reflect.Value, possibleKinds ...reflect.Kind) (any
 		return float32(reflect.ValueOf(fakedValue).Float()), nil
 	case reflect.Float64:
 		return float64(reflect.ValueOf(fakedValue).Float()), nil
-	case reflect.Slice, reflect.Array:
-		return reflect.ValueOf(fakedValue).Interface(), nil
-	case reflect.Map:
-		return reflect.ValueOf(fakedValue).Interface(), nil
-	case reflect.Struct:
-		return reflect.ValueOf(fakedValue).Interface(), nil
+	case reflect.Slice, reflect.Array, reflect.Map, reflect.Struct:
+		if !reflect.TypeOf(fakedValue).AssignableTo(v.Type()) {
+			return nil, fmt.Errorf("Fake returned %T, not assignable to %s", fakedValue, v.Type())
+		}
+		return fakedValue, nil
 
 	default:
 		return nil, fmt.Errorf("unsupported type %q", k)
