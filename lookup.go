@@ -174,6 +174,7 @@ func (m *MapParamsValue) UnmarshalJSON(data []byte) error {
 			return err
 		}
 
+		*m = nil
 		// convert the values to array of strings
 		for _, value := range values {
 			// null is no value, reflect.TypeOf(nil) would panic below
@@ -202,6 +203,7 @@ func (m *MapParamsValue) UnmarshalJSON(data []byte) error {
 		return err
 	}
 
+	*m = nil
 	// null is no value, instead of the string "<nil>"
 	if s == nil {
 		return nil
