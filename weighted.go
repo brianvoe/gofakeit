@@ -54,14 +54,14 @@ func weighted(f *Faker, options []any, weights []float32) (any, error) {
 	}
 
 	// Get rand value from a multple of sumOfWeights
-	randSumOfWeights := f.Float32() * sumOfWeights
+	randSumOfWeights := float64(f.Float32()) * float64(sumOfWeights)
 
 	var l int = 0
 	var h int = wl - 1
 	for l <= h {
 		m := l + (h-l)/2
-		if randSumOfWeights <= cdf[m] {
-			if m == 0 || (m > 0 && randSumOfWeights > cdf[m-1]) {
+		if randSumOfWeights < float64(cdf[m]) {
+			if m == 0 || randSumOfWeights >= float64(cdf[m-1]) {
 				return options[m], nil
 			}
 			h = m - 1
