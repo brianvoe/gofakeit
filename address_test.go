@@ -2,6 +2,7 @@ package gofakeit
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -442,6 +443,16 @@ func TestCoordinateRoundingStaysInRange(t *testing.T) {
 			if err != nil || got < low || got > high {
 				t.Errorf("got %v, %v, want a coordinate in [%v, %v]", got, err, low, high)
 			}
+		}
+	}
+}
+
+func TestAddressUnit(t *testing.T) {
+	f := New(11)
+	for range 100 {
+		address := f.Address()
+		if !strings.Contains(address.Address, address.Unit) {
+			t.Fatalf("unit %q is not in the address %q", address.Unit, address.Address)
 		}
 	}
 }
