@@ -1,5 +1,7 @@
 package gofakeit
 
+import "strings"
+
 // Username will generate a random username based upon picking a random lastname and random numbers at the end
 func Username() string {
 	return username(GlobalFaker)
@@ -17,7 +19,8 @@ func username(f *Faker) string {
 		return username // fallback to raw template if generation fails
 	}
 
-	return username
+	// Some of the words, such as the adjective "a little bit", contain spaces
+	return strings.ReplaceAll(username, " ", "")
 }
 
 // Password will generate a random password.
