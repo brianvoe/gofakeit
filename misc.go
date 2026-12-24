@@ -33,18 +33,13 @@ func shuffleAnySlice(f *Faker, v any) {
 		return
 	}
 
-	s := reflect.ValueOf(v)
-	n := s.Len()
+	n := reflect.ValueOf(v).Len()
 
 	if n <= 1 {
 		return
 	}
 
-	swap := func(i, j int) {
-		tmp := reflect.ValueOf(s.Index(i).Interface())
-		s.Index(i).Set(s.Index(j))
-		s.Index(j).Set(tmp)
-	}
+	swap := reflect.Swapper(v)
 
 	//if size is > int32 probably it will never finish, or ran out of entropy
 	i := n - 1
