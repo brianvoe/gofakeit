@@ -204,7 +204,7 @@ func FirefoxUserAgent() string { return firefoxUserAgent(GlobalFaker) }
 func (f *Faker) FirefoxUserAgent() string { return firefoxUserAgent(f) }
 
 func firefoxUserAgent(f *Faker) string {
-	ver := "Gecko/" + date(f).Format("2006-01-02") + " Firefox/" + strconv.Itoa(randIntRange(f, 35, 37)) + ".0"
+	ver := "Gecko/" + date(f).Format("20060102") + " Firefox/" + strconv.Itoa(randIntRange(f, 35, 37)) + ".0"
 	platforms := []string{
 		"(" + windowsPlatformToken(f) + "; " + "en-US" + "; rv:1.9." + strconv.Itoa(randIntRange(f, 0, 3)) + ".20) " + ver,
 		"(" + linuxPlatformToken(f) + "; rv:" + strconv.Itoa(randIntRange(f, 5, 8)) + ".0) " + ver,
@@ -444,7 +444,7 @@ func addInternetLookup() {
 		Display:     "Firefox User Agent",
 		Category:    "internet",
 		Description: "The specific identification string sent by the Firefox web browser when making requests on the internet",
-		Example:     "Mozilla/5.0 (Macintosh; U; PPC Mac OS X 10_8_3 rv:7.0) Gecko/1900-07-01 Firefox/37.0",
+		Example:     "Mozilla/5.0 (Macintosh; U; PPC Mac OS X 10_8_3 rv:7.0) Gecko/19000701 Firefox/37.0",
 		Output:      "string",
 		Aliases:     []string{"firefox ua", "firefox browser ua", "mozilla firefox ua", "gecko ua", "firefox identifier"},
 		Keywords:    []string{"firefox", "mozilla", "browser", "ua", "useragent", "gecko", "macintosh", "ppc", "version"},
