@@ -20,6 +20,15 @@ func ExampleFaker_Username() {
 	// Output: Gregg812
 }
 
+func TestUsernameHasNoSpaces(t *testing.T) {
+	f := New(11)
+	for range 10000 {
+		if username := f.Username(); strings.Contains(username, " ") {
+			t.Fatalf("Username %q should not contain spaces", username)
+		}
+	}
+}
+
 func BenchmarkUsername(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		Username()
