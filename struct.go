@@ -126,6 +126,10 @@ func rCustom(f *Faker, v reflect.Value, tag string) error {
 		return errors.New("field kind " + fieldElem.Kind().String() + " does not match expected kind " + v.Kind().String())
 	}
 
+	if !fieldElem.CanConvert(v.Type()) {
+		return fmt.Errorf("cannot convert lookup result %s to %s", fieldElem.Type(), v.Type())
+	}
+
 	// Set the value
 	v.Set(fieldElem.Convert(v.Type()))
 
