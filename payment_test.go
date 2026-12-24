@@ -597,3 +597,15 @@ func TestPrice_Precision(t *testing.T) {
 		t.Errorf("expected exactly 0.29, got %f", got)
 	}
 }
+
+func TestCreditCardNumber_KeepsLongBin(t *testing.T) {
+	f := New(11)
+	for _, bin := range []string{"411111111111111", "41111111111199", "4999"} {
+		for range 200 {
+			got := f.CreditCardNumber(&CreditCardOptions{Types: []string{"visa"}, Bins: []string{bin}})
+			if len(got) != 16 || !strings.HasPrefix(got, bin) || !isLuhn(got) {
+				t.Fatalf("bin %s: got %s, want 16 digits that start with the bin and pass the luhn check", bin, got)
+			}
+		}
+	}
+}

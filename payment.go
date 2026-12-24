@@ -132,6 +132,7 @@ func creditCardNumber(f *Faker, cco *CreditCardOptions) string {
 	} else {
 		numStr = strconv.FormatUint(uint64(randomUint(f, cardInfo.Patterns)), 10)
 	}
+	prefixLen := len(numStr)
 	diff := int(length) - len(numStr)
 	if diff > 0 {
 		numStr += strings.Repeat("#", diff)
@@ -151,11 +152,18 @@ func creditCardNumber(f *Faker, cco *CreditCardOptions) string {
 	}
 
 	// Loop through until its a valid luhn
+	first := ui
 	for {
 		if isLuhn(formatCard(ui)) {
 			break
 		}
 		ui++
+	}
+
+	// Counting up can carry into the bin. The valid check digit is then below the first one.
+	if diff > 0 && !strings.HasPrefix(formatCard(ui), numStr[:prefixLen]) {
+		for ui = first; !isLuhn(formatCard(ui)); ui-- {
+		}
 	}
 	numStr = formatCard(ui)
 
