@@ -86,6 +86,19 @@ func BenchmarkFutureDate(b *testing.B) {
 	}
 }
 
+// Dates in a template used to end with the clock reading of time.Now, like "+0200 EET m=+43200.001300521"
+func TestPastAndFutureDateText(t *testing.T) {
+	for _, template := range []string{"{pastdate}", "{futuredate}"} {
+		got, err := New(11).Generate(template)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := time.Parse("2006-01-02 15:04:05.999999999 -0700 MST", got); err != nil {
+			t.Errorf("%s: %v", template, err)
+		}
+	}
+}
+
 func ExampleDateRange() {
 	Seed(11)
 	fmt.Println(DateRange(time.Unix(0, 484633944473634951), time.Unix(0, 1431318744473668209))) // May 10, 1985 years to May 10, 2015
