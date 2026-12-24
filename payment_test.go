@@ -1,7 +1,9 @@
 package gofakeit
 
 import (
+	"encoding/hex"
 	"fmt"
+	"math/big"
 	"regexp"
 	"strconv"
 	"strings"
@@ -453,14 +455,14 @@ func ExampleNanoAddress() {
 	Seed(11)
 	fmt.Println(NanoAddress())
 
-	// Output: nano_1koum6sgo538q1xha5szj8pwg3jz7ezuzbjo8pjuo5qbjhcaah4x1b54m17w
+	// Output: nano_3scrns949xpxpmfjz5a45xcb66jm4m5rwqbnoctm8jftrb85j3zuhtkt6ory
 }
 
 func ExampleFaker_NanoAddress() {
 	f := New(11)
 	fmt.Println(f.NanoAddress())
 
-	// Output: nano_1koum6sgo538q1xha5szj8pwg3jz7ezuzbjo8pjuo5qbjhcaah4x1b54m17w
+	// Output: nano_3scrns949xpxpmfjz5a45xcb66jm4m5rwqbnoctm8jftrb85j3zuhtkt6ory
 }
 
 func TestNanoAddress(t *testing.T) {
@@ -472,6 +474,84 @@ func TestNanoAddress(t *testing.T) {
 		got := f.NanoAddress()
 		if !address.MatchString(got) {
 			t.Fatalf("nano address %q is not a nano_ address in Nano's base32 alphabet", got)
+		}
+		if !nanoChecksumOK(got) {
+			t.Fatalf("nano address %q fails the Blake2b checksum", got)
+		}
+	}
+}
+
+// nanoChecksumOK decodes an address independently of nanoEncode: the 60 characters hold 4 zero bits, the
+// 32-byte public key and a 5-byte checksum, which must equal the key's 5-byte Blake2b digest byte-reversed
+func nanoChecksumOK(address string) bool {
+	n := new(big.Int)
+	for _, c := range strings.TrimPrefix(address, "nano_") {
+		i := strings.IndexRune(nanoBase32, c)
+		if i < 0 {
+			return false
+		}
+		n.Lsh(n, 5).Or(n, big.NewInt(int64(i)))
+	}
+	if n.BitLen() > 296 {
+		return false
+	}
+	var raw [37]byte
+	n.FillBytes(raw[:])
+	sum := blake2b40(raw[:32])
+	for i := range 5 {
+		if raw[32+i] != sum[4-i] {
+			return false
+		}
+	}
+	return true
+}
+
+func TestNanoEncodeKnownAccounts(t *testing.T) {
+	for _, tc := range []struct{ key, address string }{
+		// Genesis account
+		{"E89208DD038FBB269987689621D52292AE9C35941A7484756ECCED92A65093BA", "nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3"},
+		// Burn address (all-zero key)
+		{"0000000000000000000000000000000000000000000000000000000000000000", "nano_1111111111111111111111111111111111111111111111111111hifc8npp"},
+	} {
+		raw, err := hex.DecodeString(tc.key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var key [32]byte
+		copy(key[:], raw)
+		if got := nanoEncode(key); got != tc.address {
+			t.Errorf("nanoEncode(%s) = %s, want %s", tc.key, got, tc.address)
+		}
+		if !nanoChecksumOK(tc.address) {
+			t.Errorf("%s should pass the checksum", tc.address)
+		}
+	}
+
+	// One changed character breaks the checksum
+	if nanoChecksumOK("nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr4") {
+		t.Error("a mistyped address passed the checksum")
+	}
+}
+
+func TestBlake2b40(t *testing.T) {
+	// BLAKE2b with a 5-byte digest, as computed by Python's hashlib.blake2b(digest_size=5)
+	for in, want := range map[string]string{
+		"":    "7d64c5272e",
+		"abc": "44229fc0ef",
+	} {
+		got := blake2b40([]byte(in))
+		if hex.EncodeToString(got[:]) != want {
+			t.Errorf("blake2b40(%q) = %x, want %s", in, got, want)
+		}
+	}
+}
+
+// A seed keeps giving the same addresses
+func TestNanoAddressSeeded(t *testing.T) {
+	a, b := New(42), New(42)
+	for range 100 {
+		if x, y := a.NanoAddress(), b.NanoAddress(); x != y {
+			t.Fatalf("same seed gave %s and %s", x, y)
 		}
 	}
 }

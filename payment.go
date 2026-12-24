@@ -1,6 +1,7 @@
 package gofakeit
 
 import (
+	"encoding/binary"
 	"fmt"
 	"math"
 	"strconv"
@@ -298,21 +299,20 @@ func bitcoinPrivateKey(f *Faker) string {
 	return string(b[:])
 }
 
-// NanoAddress will generate a random Nano (XNO) address: nano_ followed by 60 characters of Nano's base32 alphabet
+// NanoAddress will generate a random Nano (XNO) address: nano_ followed by a random 32-byte public key and its
+// Blake2b checksum in Nano's base32 alphabet, so it passes the checksum check of Nano wallets and libraries
 func NanoAddress() string { return nanoAddress(GlobalFaker) }
 
-// NanoAddress will generate a random Nano (XNO) address: nano_ followed by 60 characters of Nano's base32 alphabet
+// NanoAddress will generate a random Nano (XNO) address: nano_ followed by a random 32-byte public key and its
+// Blake2b checksum in Nano's base32 alphabet, so it passes the checksum check of Nano wallets and libraries
 func (f *Faker) NanoAddress() string { return nanoAddress(f) }
 
 func nanoAddress(f *Faker) string {
-	var b strings.Builder
-	b.Grow(len("nano_") + 60)
-	b.WriteString("nano_")
-	b.WriteString(randomString(f, []string{"1", "3"}))
-	for range 59 {
-		b.WriteString(randCharacter(f, nanoBase32))
+	var key [32]byte
+	for i := 0; i < len(key); i += 8 {
+		binary.BigEndian.PutUint64(key[i:], f.Uint64())
 	}
-	return b.String()
+	return nanoEncode(key)
 }
 
 func BankName() string { return bankName(GlobalFaker) }
