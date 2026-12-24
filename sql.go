@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strconv"
 	"strings"
 	"time"
@@ -80,7 +81,9 @@ func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
 			}
 
 			// Write the value as the proper SQL type
-			sqlWriteValue(&sb, funcInfo.Output, val)
+			if err := sqlWriteValue(&sb, funcInfo.Output, val); err != nil {
+				return "", err
+			}
 		}
 
 		// If its the last value, we need to close the value
@@ -95,13 +98,14 @@ func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
 }
 
 // sqlWriteValue writes a value as the proper SQL type. Strings, bytes and times are quoted.
-func sqlWriteValue(sb *strings.Builder, t string, val any) {
+// Slices, maps and structs are written as quoted json, the same as in csv.
+func sqlWriteValue(sb *strings.Builder, t string, val any) error {
 	if tm, ok := val.(time.Time); ok {
 		var buf [64]byte
 		sb.WriteByte('\'')
 		sb.Write(tm.AppendFormat(buf[:0], time.RFC3339Nano))
 		sb.WriteByte('\'')
-		return
+		return nil
 	}
 
 	switch t {
@@ -118,8 +122,24 @@ func sqlWriteValue(sb *strings.Builder, t string, val any) {
 			sqlWriteQuoted(sb, fmt.Sprintf("%s", val))
 		}
 	default:
-		fmt.Fprint(sb, val)
+		value, err := fieldValue(val)
+		if err != nil {
+			return err
+		}
+		switch reflect.ValueOf(value).Kind() {
+		case reflect.String:
+			sqlWriteQuoted(sb, fmt.Sprint(value))
+		case reflect.Struct, reflect.Pointer, reflect.Map, reflect.Slice:
+			b, err := json.Marshal(value)
+			if err != nil {
+				return err
+			}
+			sqlWriteQuoted(sb, string(b))
+		default:
+			fmt.Fprint(sb, value)
+		}
 	}
+	return nil
 }
 
 // sqlWriteQuoted writes a string between single quotes, a single quote inside it is written twice
