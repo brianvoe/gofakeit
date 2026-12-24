@@ -448,7 +448,7 @@ func (i *Info) GetInt(m *MapParams, field string) (int, error) {
 	}
 
 	// Try to convert to int
-	valueInt, err := strconv.ParseInt(value[0], 10, 64)
+	valueInt, err := strconv.ParseInt(value[0], 10, strconv.IntSize)
 	if err != nil {
 		return 0, fmt.Errorf("%s field could not parse to int value", p.Field)
 	}
@@ -464,7 +464,7 @@ func (i *Info) GetUint(m *MapParams, field string) (uint, error) {
 	}
 
 	// Try to convert to int
-	valueUint, err := strconv.ParseUint(value[0], 10, 64)
+	valueUint, err := strconv.ParseUint(value[0], 10, strconv.IntSize)
 	if err != nil {
 		return 0, fmt.Errorf("%s field could not parse to int value", p.Field)
 	}
@@ -533,7 +533,7 @@ func (i *Info) GetIntArray(m *MapParams, field string) ([]int, error) {
 
 	var ints []int
 	for i := range value {
-		valueInt, err := strconv.ParseInt(value[i], 10, 64)
+		valueInt, err := strconv.ParseInt(value[i], 10, strconv.IntSize)
 		if err != nil {
 			return nil, fmt.Errorf("%s value could not parse to int", value[i])
 		}
@@ -552,7 +552,7 @@ func (i *Info) GetUintArray(m *MapParams, field string) ([]uint, error) {
 
 	var uints []uint
 	for i := range value {
-		valueUint, err := strconv.ParseUint(value[i], 10, 64)
+		valueUint, err := strconv.ParseUint(value[i], 10, strconv.IntSize)
 		if err != nil {
 			return nil, fmt.Errorf("%s value could not parse to uint", value[i])
 		}
