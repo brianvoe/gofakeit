@@ -207,6 +207,10 @@ func (m *MapParamsValue) UnmarshalJSON(data []byte) error {
 		return nil
 	}
 
+	if _, ok := s.(map[string]any); ok {
+		*m = append(*m, string(data))
+		return nil
+	}
 	*m = append(*m, mapParamsValueString(s))
 	return nil
 }
