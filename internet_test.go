@@ -387,14 +387,23 @@ func ExampleFirefoxUserAgent() {
 	Seed(11)
 	fmt.Println(FirefoxUserAgent())
 
-	// Output: Mozilla/5.0 (Windows CE; en-US; rv:1.9.3.20) Gecko/2013-11-07 Firefox/36.0
+	// Output: Mozilla/5.0 (Windows CE; en-US; rv:1.9.3.20) Gecko/20131107 Firefox/36.0
 }
 
 func ExampleFaker_FirefoxUserAgent() {
 	f := New(11)
 	fmt.Println(f.FirefoxUserAgent())
 
-	// Output: Mozilla/5.0 (Windows CE; en-US; rv:1.9.3.20) Gecko/2013-11-07 Firefox/36.0
+	// Output: Mozilla/5.0 (Windows CE; en-US; rv:1.9.3.20) Gecko/20131107 Firefox/36.0
+}
+
+func TestFirefoxUserAgentGeckoDate(t *testing.T) {
+	gecko := regexp.MustCompile(`Gecko/\d{8} Firefox/\d+\.0$`)
+	for range 100 {
+		if ua := FirefoxUserAgent(); !gecko.MatchString(ua) {
+			t.Fatalf("%q should have a Gecko date like 20131107", ua)
+		}
+	}
 }
 
 func BenchmarkFirefoxUserAgent(b *testing.B) {
