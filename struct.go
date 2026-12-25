@@ -157,6 +157,12 @@ func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) e
 		return nil
 	}
 
+	// A time in a slice, array or map has no exported fields to fill in
+	if t == reflect.TypeFor[time.Time]() && v.CanSet() {
+		v.Set(reflect.ValueOf(date(f)))
+		return nil
+	}
+
 	// Loop through all the fields of the struct
 	n := t.NumField()
 	for i := range n {
