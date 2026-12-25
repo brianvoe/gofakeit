@@ -170,8 +170,9 @@ func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) e
 			continue
 		}
 
-		// Check to make sure you can set it or that it's an embedded(anonymous) field
-		if !elementV.CanSet() && !elementT.Anonymous {
+		// Check to make sure you can set it or that it's an embedded(anonymous) struct,
+		// which can have exported fields even if the struct itself is unexported
+		if !elementV.CanSet() && !(elementT.Anonymous && isStructOrPointer(elementT.Type)) {
 			continue
 		}
 
@@ -238,6 +239,14 @@ func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) e
 	}
 
 	return nil
+}
+
+// isStructOrPointer reports whether t is a struct or a pointer to a struct
+func isStructOrPointer(t reflect.Type) bool {
+	if t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	return t.Kind() == reflect.Struct
 }
 
 func rPointer(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, depth int) error {

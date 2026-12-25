@@ -986,6 +986,82 @@ func TestCustomFieldIncompatibleStruct(t *testing.T) {
 	}
 }
 
+func TestNilPrivateEmbeddedPointer(t *testing.T) {
+	type hidden struct{ ID int }
+	var dst struct {
+		*hidden
+		Label string `fake:"ok"`
+	}
+	if err := New(1).Struct(&dst); err != nil || dst.hidden != nil || dst.Label != "ok" {
+		t.Fatalf("unexpected result: %+v, %v", dst, err)
+	}
+}
+
+func TestStructEmbeddedUnexportedTypes(t *testing.T) {
+	type id int
+	type name string
+	type list []int
+	type dict map[string]int
+
+	// There is no way to set these, so they are left alone like any other unexported field.
+	// The int, string and pointer used to panic, the slice and map returned an error.
+	number := id(5)
+	dst := struct {
+		id
+		name
+		list
+		dict
+		Label string `fake:"ok"`
+	}{}
+	if err := New(1).Struct(&dst); err != nil {
+		t.Fatal(err)
+	}
+	if dst.id != 0 || dst.name != "" || dst.list != nil || dst.dict != nil || dst.Label != "ok" {
+		t.Errorf("unexpected result: %+v", dst)
+	}
+
+	pointer := struct {
+		*id
+		Label string `fake:"ok"`
+	}{id: &number}
+	if err := New(1).Struct(&pointer); err != nil || number != 5 || pointer.Label != "ok" {
+		t.Errorf("unexpected result: %d, %q, %v", number, pointer.Label, err)
+	}
+
+	// The exported fields of an embedded struct are still filled
+	type base struct{ Name string }
+	embedded := struct {
+		base
+	}{}
+	if err := New(1).Struct(&embedded); err != nil || embedded.Name == "" {
+		t.Errorf("unexpected result: %+v, %v", embedded, err)
+	}
+}
+
+func TestNilCustomLookupResult(t *testing.T) {
+	AddFuncLookup("nilcustomresult", Info{
+		Generate: func(*Faker, *MapParams, *Info) (any, error) { return nil, nil },
+	})
+	t.Cleanup(func() { RemoveFuncLookup("nilcustomresult") })
+	type item struct{ ID int }
+	var dst struct {
+		Item item `fake:"{nilcustomresult}"`
+	}
+	if err := New(1).Struct(&dst); err == nil {
+		t.Fatal("expected a nil lookup result to return an error")
+	}
+}
+
+func TestZeroLengthArrayField(t *testing.T) {
+	var dst struct {
+		Empty [0]int
+		Next  string `fake:"ok"`
+	}
+	if err := New(1).Struct(&dst); err != nil || dst.Next != "ok" {
+		t.Fatalf("Struct returned %v, next = %q", err, dst.Next)
+	}
+}
+
 func TestStructNilDestination(t *testing.T) {
 	type record struct{ Name string }
 
