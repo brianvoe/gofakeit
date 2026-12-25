@@ -109,13 +109,10 @@ func rCustom(f *Faker, v reflect.Value, tag string) error {
 		return err
 	}
 
-	// Create new element of expected type
-	field := reflect.New(reflect.TypeOf(fValue))
-	field.Elem().Set(reflect.ValueOf(fValue))
-
-	// Check if element is pointer if so
-	// grab the underlying value
-	fieldElem := field.Elem()
+	fieldElem := reflect.ValueOf(fValue)
+	if !fieldElem.IsValid() {
+		return fmt.Errorf("lookup %q returned nil", fName)
+	}
 	if fieldElem.Kind() == reflect.Pointer {
 		fieldElem = fieldElem.Elem()
 	}
