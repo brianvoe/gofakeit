@@ -290,17 +290,15 @@ func anyToString(a any) string {
 		return string(bytes)
 	}
 
-	// A type with its own text form, like time.Time, is written as that text. As json it would be
-	// written with quotes around it.
-	if tm, ok := a.(encoding.TextMarshaler); ok {
-		if text, err := tm.MarshalText(); err == nil {
-			return string(text)
-		}
+	// An error is written as its message and a type with its own text form, like time.Time, as that
+	// text. As json they would be written as {} and with quotes around it.
+	if value, err := fieldValue(a); err == nil {
+		a = value
 	}
 
-	// If it's a struct, map, or slice, convert to JSON
+	// If it's a struct, a pointer to one, a map, or a slice, convert to JSON
 	switch reflect.TypeOf(a).Kind() {
-	case reflect.Struct, reflect.Map, reflect.Slice:
+	case reflect.Struct, reflect.Pointer, reflect.Map, reflect.Slice:
 		b, err := json.Marshal(a)
 		if err == nil {
 			return string(b)

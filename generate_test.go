@@ -1,7 +1,9 @@
 package gofakeit
 
 import (
+	"encoding/json"
 	"fmt"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -407,6 +409,38 @@ func TestFixedWidthTime(t *testing.T) {
 		if _, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(lines[1])); err != nil {
 			t.Errorf("%s: %v", fn, err)
 		}
+	}
+}
+
+// A struct used to be written with the go syntax, like &{Visa 4111111111111111 02/27 123}
+func TestFixedWidthStruct(t *testing.T) {
+	fields := []Field{{Name: "a", Function: "creditcard"}, {Name: "b", Function: "person"}}
+
+	got, err := New(11).FixedWidth(&FixedWidthOptions{RowCount: 1, Fields: fields})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(got, "\n")
+	if len(lines) != 2 {
+		t.Fatalf("expected a header and one row, got %q", got)
+	}
+
+	var card CreditCardInfo
+	var person PersonInfo
+	dec := json.NewDecoder(strings.NewReader(lines[1]))
+	if err := dec.Decode(&card); err != nil {
+		t.Fatalf("creditcard: %v in %q", err, lines[1])
+	}
+	if err := dec.Decode(&person); err != nil {
+		t.Fatalf("person: %v in %q", err, lines[1])
+	}
+
+	f := New(11)
+	if want := f.CreditCard(); card != *want {
+		t.Errorf("creditcard: got %+v, want %+v", card, *want)
+	}
+	if want := f.Person(); !reflect.DeepEqual(&person, want) {
+		t.Errorf("person: got %+v, want %+v", person, *want)
 	}
 }
 

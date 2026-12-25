@@ -1,6 +1,7 @@
 package gofakeit
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"net"
@@ -394,6 +395,8 @@ func TestAnyToString(t *testing.T) {
 		{input: 3.14, want: "3.14"},
 		{input: true, want: "true"},
 		{input: struct{ Name string }{Name: "John"}, want: `{"Name":"John"}`},
+		{input: &struct{ Name string }{Name: "John"}, want: `{"Name":"John"}`},
+		{input: errors.New("not found"), want: "not found"},
 		{input: []int{1, 2, 3}, want: "[1,2,3]"},
 		{input: map[string]int{"a": 1, "b": 2}, want: `{"a":1,"b":2}`},
 		{input: []byte("hello world"), want: "hello world"},
