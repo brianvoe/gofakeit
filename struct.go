@@ -251,6 +251,9 @@ func rPointer(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, d
 	}
 
 	if v.IsNil() {
+		if !v.CanSet() {
+			return nil
+		}
 		nv := reflect.New(elemT).Elem()
 		err := r(f, elemT, nv, tag, size, depth+1)
 		if err != nil {
