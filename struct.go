@@ -305,6 +305,9 @@ func rSlice(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, dep
 	// If the value has a len and is less than the size
 	// use that instead of the requested size
 	elemLen := v.Len()
+	if t.Kind() == reflect.Array && elemLen == 0 {
+		return nil
+	}
 	if elemLen == 0 && size == -1 {
 		size = number(f, 1, 10)
 	} else if elemLen != 0 && (size == -1 || elemLen < size) {
