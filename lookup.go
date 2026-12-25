@@ -328,6 +328,9 @@ func (i *Info) GetAny(m *MapParams, field string) (any, error) {
 	// Try to convert to int
 	valueInt, err := strconv.ParseInt(value[0], 10, 64)
 	if err == nil {
+		if int64(int(valueInt)) != valueInt {
+			return valueInt, nil
+		}
 		return int(valueInt), nil
 	}
 
