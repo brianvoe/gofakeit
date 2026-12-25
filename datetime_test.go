@@ -517,6 +517,20 @@ func TestJavaDateTimeFormatToGolangFormat(t *testing.T) {
 
 // The conversion runs for every date with a format, so it allocates only the result, and
 // nothing when the format is already a Go layout
+func TestCompactZoneToken(t *testing.T) {
+	// zz:zz can follow another token without a separator
+	for format, want := range map[string]string{
+		"HHmmsszz:zz":                "150405Z07:00",
+		"yyyy-MM-dd'T'HH:mm:sszz:zz": "2006-01-02T15:04:05Z07:00",
+		"HH:mm:ss.SSSzz:zz":          "15:04:05.000Z07:00",
+		"buzz:zz":                    "buzz:zz",
+	} {
+		if got := javaDateTimeFormatToGolangFormat(format); got != want {
+			t.Errorf("%s: got layout %q, want %q", format, got, want)
+		}
+	}
+}
+
 func TestJavaDateTimeFormatAllocs(t *testing.T) {
 	for in, want := range map[string]float64{
 		"2006-01-02T15:04:05Z07:00":       0,

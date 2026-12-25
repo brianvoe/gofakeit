@@ -711,8 +711,7 @@ func ExampleFaker_Teams() {
 	// Output: map[Team 1:[Jeff Robert Billy] Team 2:[Connor Fabian Sharon] Team 3:[Justin Steve]]
 }
 
-// Teams places the people into the teams as evenly as possible: every person once, and no team
-// more than one person smaller than another. 4 people in 3 teams used to be 2, 2 and 0
+// Teams shuffles a copy, the slice it is given keeps its order
 func TestTeamsKeepsPeopleOrder(t *testing.T) {
 	people := []string{"Billy", "Sharon", "Jeff", "Connor", "Steve", "Justin", "Fabian", "Robert"}
 	want := append([]string{}, people...)
@@ -726,6 +725,8 @@ func TestTeamsKeepsPeopleOrder(t *testing.T) {
 	}
 }
 
+// Teams places the people into the teams as evenly as possible: every person once, and no team
+// more than one person smaller than another. 4 people in 3 teams used to be 2, 2 and 0
 func TestTeams(t *testing.T) {
 	f := New(11)
 	for numPeople := 0; numPeople <= 30; numPeople++ {
