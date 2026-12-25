@@ -40,17 +40,11 @@ func weighted(f *Faker, options []any, weights []float32) (any, error) {
 	}
 
 	// Compute the discrete cumulative density from the sum of the weights
-	cdf := make([]float32, wl)
-	var sumOfWeights float32 = 0.0
+	cdf := make([]float64, wl)
+	var sumOfWeights float64
 	for i, weight := range weights {
-		if i > 0 {
-			cdf[i] = cdf[i-1] + weight
-			sumOfWeights += weight
-			continue
-		}
-
-		cdf[i] = weight
-		sumOfWeights += weight
+		sumOfWeights += float64(weight)
+		cdf[i] = sumOfWeights
 	}
 
 	// Without any weight there is nothing to pick from
@@ -59,14 +53,14 @@ func weighted(f *Faker, options []any, weights []float32) (any, error) {
 	}
 
 	// Get rand value from a multple of sumOfWeights
-	randSumOfWeights := float64(f.Float32()) * float64(sumOfWeights)
+	randSumOfWeights := float64(f.Float32()) * sumOfWeights
 
 	var l int = 0
 	var h int = wl - 1
 	for l <= h {
 		m := l + (h-l)/2
-		if randSumOfWeights < float64(cdf[m]) {
-			if m == 0 || randSumOfWeights >= float64(cdf[m-1]) {
+		if randSumOfWeights < cdf[m] {
+			if m == 0 || randSumOfWeights >= cdf[m-1] {
 				return options[m], nil
 			}
 			h = m - 1
