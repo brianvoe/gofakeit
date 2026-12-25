@@ -260,6 +260,17 @@ func javaDateTimeFormatToGolangFormat(format string) string {
 			end++
 		}
 
+		// A compact time can run directly into the zone, e.g. HHmmsszz:zz.
+		if end-i > 2 && strings.HasPrefix(format[end-2:], "zz:zz") &&
+			(end+3 == len(format) || !isASCIILetter(format[end+3])) {
+			prefix := appendJavaWord(b, format, i, end-2)
+			if string(prefix[len(b):]) != format[i:end-2] {
+				b = append(prefix, "Z07:00"...)
+				i = end + 3
+				continue
+			}
+		}
+
 		// zz:zz is the one token with a separator in it
 		if strings.HasPrefix(format[i:], "zz:zz") && (i+5 == len(format) || !isASCIILetter(format[i+5])) {
 			b = append(b, "Z07:00"...)
