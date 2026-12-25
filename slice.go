@@ -15,5 +15,9 @@ func sliceFunc(f *Faker, v any) {
 	// structFunc starts with size 0, which would result in zero-length top-level
 	// slices and maps. Passing -1 lets rSlice/rMap auto-size (random length)
 	// when no fakesize tag is provided.
-	r(f, reflect.TypeOf(v), reflect.ValueOf(v), "", -1, 0)
+	rv := reflect.ValueOf(v)
+	if !rv.IsValid() || (rv.Kind() == reflect.Pointer && rv.IsNil()) {
+		return
+	}
+	r(f, rv.Type(), rv, "", -1, 0)
 }
