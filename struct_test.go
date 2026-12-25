@@ -745,6 +745,47 @@ func TestStructToDateTime(t *testing.T) {
 	RemoveFuncLookup("datetimestatic")
 }
 
+func TestStructNestedDateTime(t *testing.T) {
+	var nested struct {
+		Slice        []time.Time          `fakesize:"2"`
+		PointerSlice []*time.Time         `fakesize:"2"`
+		Map          map[string]time.Time `fakesize:"2"`
+		Array        [2]time.Time
+	}
+	f := New(11)
+	if err := f.Struct(&nested); err != nil {
+		t.Fatal(err)
+	}
+
+	times := append(nested.Slice, nested.Array[:]...)
+	for _, v := range nested.PointerSlice {
+		times = append(times, *v)
+	}
+	for _, v := range nested.Map {
+		times = append(times, v)
+	}
+	if len(times) != 8 {
+		t.Fatalf("expected 8 times, got %d", len(times))
+	}
+
+	var slice []time.Time
+	f.Slice(&slice)
+	if len(slice) == 0 {
+		t.Fatal("expected Slice to add times")
+	}
+
+	var single time.Time
+	if err := f.Struct(&single); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, v := range append(append(times, slice...), single) {
+		if v.IsZero() {
+			t.Errorf("expected a random time, got %s", v)
+		}
+	}
+}
+
 func TestStructSetSubStruct(t *testing.T) {
 	Seed(11)
 
