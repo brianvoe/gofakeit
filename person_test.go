@@ -713,6 +713,19 @@ func ExampleFaker_Teams() {
 
 // Teams places the people into the teams as evenly as possible: every person once, and no team
 // more than one person smaller than another. 4 people in 3 teams used to be 2, 2 and 0
+func TestTeamsKeepsPeopleOrder(t *testing.T) {
+	people := []string{"Billy", "Sharon", "Jeff", "Connor", "Steve", "Justin", "Fabian", "Robert"}
+	want := append([]string{}, people...)
+
+	New(11).Teams(people, []string{"Team 1", "Team 2"})
+
+	for i, person := range people {
+		if person != want[i] {
+			t.Fatalf("Teams changed the order of the people it was given: got %v, want %v", people, want)
+		}
+	}
+}
+
 func TestTeams(t *testing.T) {
 	f := New(11)
 	for numPeople := 0; numPeople <= 30; numPeople++ {

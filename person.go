@@ -2,6 +2,7 @@ package gofakeit
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -389,8 +390,9 @@ func (f *Faker) Teams(peopleArray []string, teamsArray []string) map[string][]st
 }
 
 func teams(f *Faker, people []string, teams []string) map[string][]string {
-	// Shuffle the people if more than 1
+	// Shuffle a copy of the people if more than 1, the slice belongs to the caller
 	if len(people) > 1 {
+		people = slices.Clone(people)
 		shuffleStrings(f, people)
 	}
 
