@@ -11,15 +11,28 @@ import (
 )
 
 type SQLOptions struct {
-	Table  string  `json:"table" xml:"table"`   // Table name we are inserting into
-	Count  int     `json:"count" xml:"count"`   // How many entries (tuples) we're generating
-	Fields []Field `json:"fields" xml:"fields"` // The fields to be generated
+	Table  string  `json:"table" xml:"table" fake:"{randomstring:[accounts,customers,people,users]}"` // Table name we are inserting into
+	Count  int     `json:"count" xml:"count" fake:"{number:1,10}"`                                    // How many entries (tuples) we're generating
+	Fields []Field `json:"fields" xml:"fields" fake:"{fields}"`                                       // The fields to be generated
 }
 
+// SQL generates a SQL INSERT statement.
+// A nil SQLOptions returns a randomly structured INSERT statement.
 func SQL(so *SQLOptions) (string, error) { return sqlFunc(GlobalFaker, so) }
 
+// SQL generates a SQL INSERT statement.
+// A nil SQLOptions returns a randomly structured INSERT statement.
 func (f *Faker) SQL(so *SQLOptions) (string, error) { return sqlFunc(f, so) }
+
 func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
+	if so == nil {
+		// We didn't get a SQLOptions, so create a new random one
+		err := f.Struct(&so)
+		if err != nil {
+			return "", err
+		}
+	}
+
 	if so.Table == "" {
 		return "", errors.New("must provide table name to generate SQL")
 	}

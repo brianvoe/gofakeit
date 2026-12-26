@@ -3,6 +3,7 @@ package gofakeit
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -272,6 +273,25 @@ func TestSingleSQL(t *testing.T) {
 	// Check to make sure there are 3 ( and ) symbols
 	if strings.Count(values[1], "(") != 1 || strings.Count(values[1], ")") != 1 {
 		t.Error("SQL query should have 1 value")
+	}
+}
+
+func TestSQLNoOptions(t *testing.T) {
+	insert := regexp.MustCompile(`(?s)^INSERT INTO \w+ \(\w+(, \w+)*\) VALUES \(.+\);$`)
+
+	// if SQLOptions is nil -> get a random SQLOptions
+	for seed := uint64(1); seed <= 100; seed++ {
+		value, err := New(seed).SQL(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !insert.MatchString(value) {
+			t.Fatalf("seed %d: not an INSERT statement: %s", seed, value)
+		}
+	}
+
+	if _, err := SQL(nil); err != nil {
+		t.Fatal(err)
 	}
 }
 
