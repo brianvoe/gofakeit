@@ -34,14 +34,16 @@ func csvFunc(f *Faker, co *CSVOptions) ([]byte, error) {
 		}
 	}
 
-	// Check delimiter
-	if co.Delimiter == "" {
-		co.Delimiter = ","
-	}
-	if strings.ToLower(co.Delimiter) == "tab" {
-		co.Delimiter = "\t"
-	}
-	if co.Delimiter != "," && co.Delimiter != "\t" && co.Delimiter != ";" {
+	// Resolve the delimiter without changing the caller's options.
+	var delimiter rune
+	switch strings.ToLower(co.Delimiter) {
+	case "", ",":
+		delimiter = ','
+	case "tab", "\t":
+		delimiter = '\t'
+	case ";":
+		delimiter = ';'
+	default:
 		return nil, errors.New("invalid delimiter type")
 	}
 
@@ -57,7 +59,7 @@ func csvFunc(f *Faker, co *CSVOptions) ([]byte, error) {
 
 	b := &bytes.Buffer{}
 	w := csv.NewWriter(b)
-	w.Comma = []rune(co.Delimiter)[0]
+	w.Comma = delimiter
 
 	// Add header row
 	header := make([]string, len(co.Fields))
