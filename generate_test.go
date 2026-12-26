@@ -475,6 +475,17 @@ func TestFixedWidthAutoincrement(t *testing.T) {
 	}
 }
 
+func TestFixedWidthKeepsOptions(t *testing.T) {
+	// The random row count and fields used to be written into the options, so the next call reused them
+	options := FixedWidthOptions{}
+	if _, err := New(11).FixedWidth(&options); err != nil {
+		t.Fatal(err)
+	}
+	if options.RowCount != 0 || options.Fields != nil {
+		t.Errorf("FixedWidth modified options: got %+v", options)
+	}
+}
+
 func BenchmarkFixedWidthAddresses(b *testing.B) {
 	f := New(11)
 	options := &FixedWidthOptions{

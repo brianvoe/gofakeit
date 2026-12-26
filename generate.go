@@ -198,26 +198,28 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 		co = &FixedWidthOptions{}
 	}
 
-	// Make sure you set a row count
-	if co.RowCount <= 0 {
-		co.RowCount = f.IntN(10) + 1
+	// Make sure you set a row count, without changing the options of the caller
+	rowCount := co.RowCount
+	if rowCount <= 0 {
+		rowCount = f.IntN(10) + 1
 	}
 
 	// Check fields
-	if len(co.Fields) <= 0 {
+	fields := co.Fields
+	if len(fields) <= 0 {
 		// Create random fields
-		co.Fields = []Field{
+		fields = []Field{
 			{Name: "Name", Function: "{firstname} {lastname}"},
 			{Name: "Email", Function: "email"},
 			{Name: "Password", Function: "password", Params: MapParams{"special": {"false"}, "space": {"false"}}},
 		}
 	}
 
-	columns := make([][]string, len(co.Fields))
+	columns := make([][]string, len(fields))
 	hasHeader := false
 
 	// Generate one column at a time to preserve the sequence for seeded fakers.
-	for j, field := range co.Fields {
+	for j, field := range fields {
 		column := []string{field.Name}
 		if field.Name != "" {
 			hasHeader = true
@@ -228,12 +230,12 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 		var value any
 		if field.Function == "autoincrement" {
 			// Count up from 1
-			for i := 1; i <= co.RowCount; i++ {
+			for i := 1; i <= rowCount; i++ {
 				column = append(column, fmt.Sprintf("%d", i))
 			}
 		} else if funcInfo == nil {
 			// Try to run the function through generate
-			for i := 0; i < co.RowCount; i++ {
+			for i := 0; i < rowCount; i++ {
 				genStr, err := generate(f, field.Function)
 				if err != nil {
 					return "", err
@@ -244,7 +246,7 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 		} else {
 			// Generate function value
 			var err error
-			for i := 0; i < co.RowCount; i++ {
+			for i := 0; i < rowCount; i++ {
 				value, err = funcInfo.Generate(f, &field.Params, funcInfo)
 				if err != nil {
 					return "", err
@@ -276,7 +278,7 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 
 	// Reuse a row buffer so we can trim trailing spaces even when the last fields are empty.
 	var row bytes.Buffer
-	for i := 0; i <= co.RowCount; i++ {
+	for i := 0; i <= rowCount; i++ {
 		if !hasHeader && i == 0 {
 			continue
 		}
@@ -291,7 +293,7 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 			}
 		}
 		result.Write(bytes.TrimRight(row.Bytes(), " "))
-		if i < co.RowCount {
+		if i < rowCount {
 			result.WriteByte('\n')
 		}
 	}
