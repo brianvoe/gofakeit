@@ -34,9 +34,16 @@ func TestGetArticle(t *testing.T) {
 		t.Error("Expected an, got: ", getArticle("ulcer"))
 	}
 
-	// If the word starts with a vowel, use an article
-	if getArticle("hippos") != "an" {
-		t.Error("Expected an, got: ", getArticle("hippose"))
+	// The sound of the word decides, not its first letter
+	for word, article := range map[string]string{
+		"ugly": "an", "umbrella": "an", "Upset": "an", "uptight": "an", "uninterested": "an",
+		"union": "a", "unit": "a", "usage": "a", "us": "a",
+		"hour": "an", "honesty": "an", "house": "a", "hippos": "a", "hill": "a", "hilarious": "a",
+		"one": "a", "onion": "an",
+	} {
+		if got := getArticle(word); got != article {
+			t.Errorf("Expected %s %s, got: %s", article, word, got)
+		}
 	}
 
 	// Pass a word that will return "a"

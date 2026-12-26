@@ -4,6 +4,14 @@ import (
 	"strings"
 )
 
+// silentHPrefixes start words whose h is not spoken, like an hour
+var silentHPrefixes = []string{"heir", "honest", "honor", "honour", "hour"}
+
+// consonantSoundPrefixes start words with a vowel that sounds like a consonant, like a union or a one
+var consonantSoundPrefixes = []string{
+	"eu", "once", "one", "unicorn", "uniform", "union", "unique", "unit", "univers", "us", "uten", "util",
+}
+
 // This will look at a few things to determine what kind of article to use for the word
 func getArticle(word string) string {
 	// If nothing is passed return empty
@@ -12,33 +20,22 @@ func getArticle(word string) string {
 	}
 
 	word = strings.ToLower(word)
-	letters := strings.Split(word, "")
-	firstLetter := ""
-	secondLetter := ""
-	if len(letters) > 0 {
-		firstLetter = letters[0]
+
+	// The article follows the sound of the word, so look for the exceptions to its first letter first
+	for _, prefix := range silentHPrefixes {
+		if strings.HasPrefix(word, prefix) {
+			return "an"
+		}
 	}
-	if len(letters) > 1 {
-		secondLetter = letters[1]
+	for _, prefix := range consonantSoundPrefixes {
+		if strings.HasPrefix(word, prefix) {
+			return "a"
+		}
 	}
 
-	// If the word starts with a, e, i, o, use an article
-	if firstLetter == "a" || firstLetter == "e" || firstLetter == "i" || firstLetter == "o" {
+	// If the word starts with a vowel, use an
+	if strings.ContainsRune(vowels, rune(word[0])) {
 		return "an"
-	}
-
-	// If the word starts with a u and n or l, use an article
-	if firstLetter == "u" {
-		if secondLetter == "n" || secondLetter == "l" {
-			return "an"
-		}
-	}
-
-	// If the word starts with a vowel, use an article
-	if firstLetter == "h" {
-		if secondLetter == "i" {
-			return "an"
-		}
 	}
 
 	return "a"
