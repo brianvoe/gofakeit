@@ -444,6 +444,44 @@ func TestFixedWidthStruct(t *testing.T) {
 	}
 }
 
+func TestFixedWidthPadding(t *testing.T) {
+	got, err := New(11).FixedWidth(&FixedWidthOptions{
+		RowCount: 2,
+		Fields: []Field{
+			{Name: "Name", Function: "Zoë"},
+			{Name: "City", Function: "Oslo"},
+			{Name: "Note", Function: "  "},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "Name     City     Note\nZoë      Oslo\nZoë      Oslo"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
+func BenchmarkFixedWidthAddresses(b *testing.B) {
+	f := New(11)
+	options := &FixedWidthOptions{
+		RowCount: 1000,
+		Fields: []Field{
+			{Name: "First", Function: "firstname"},
+			{Name: "Last", Function: "lastname"},
+			{Name: "City", Function: "city"},
+			{Name: "State", Function: "stateabr"},
+			{Name: "Zip", Function: "zip"},
+		},
+	}
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		if _, err := f.FixedWidth(options); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func BenchmarkFixedWidthLookup100(b *testing.B) {
 	faker := New(0)
 
