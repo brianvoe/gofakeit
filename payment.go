@@ -110,10 +110,11 @@ func creditCardNumber(f *Faker, cco *CreditCardOptions) string {
 	if cco == nil {
 		cco = &CreditCardOptions{}
 	}
-	if len(cco.Types) == 0 {
-		cco.Types = data.CreditCardTypes
+	types := cco.Types
+	if len(types) == 0 {
+		types = data.CreditCardTypes
 	}
-	ccType := randomString(f, cco.Types)
+	ccType := randomString(f, types)
 
 	// Get Card info
 	var cardInfo data.CreditCardInfo
