@@ -224,6 +224,15 @@ func templateFuncMap(f *Faker, fm *template.FuncMap) *template.FuncMap {
 
 		// Anything else return 0
 		default:
+			// Generators return every number type, like the uint8 of Uint8
+			switch v := reflect.ValueOf(args); {
+			case v.CanInt():
+				return int(v.Int())
+			case v.CanUint():
+				return int(v.Uint())
+			case v.CanFloat():
+				return int(v.Float())
+			}
 			return 0
 		}
 	}
@@ -247,6 +256,15 @@ func templateFuncMap(f *Faker, fm *template.FuncMap) *template.FuncMap {
 
 		// Anything else return 0
 		default:
+			// Generators return every number type, like the uint8 of Uint8
+			switch v := reflect.ValueOf(args); {
+			case v.CanInt():
+				return float64(v.Int())
+			case v.CanUint():
+				return float64(v.Uint())
+			case v.CanFloat():
+				return v.Float()
+			}
 			return 0
 		}
 	}
@@ -263,9 +281,9 @@ func templateFuncMap(f *Faker, fm *template.FuncMap) *template.FuncMap {
 		case int:
 			return strconv.Itoa(v)
 
-		// Anything else return empty string
+		// Anything else is written like the other generators write it, nil is an empty string
 		default:
-			return ""
+			return anyToString(v)
 		}
 	}
 

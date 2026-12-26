@@ -189,6 +189,42 @@ func TestTemplateInternalFunctions(t *testing.T) {
 			template: `{{ ToString 3.55 }}`,
 			expected: "3.55",
 		},
+
+		// Number types other than int and float64
+		{
+			template: `{{ ToInt (index (SliceUInt 7) 0) }}`,
+			expected: "7",
+		},
+		{
+			template: `{{ ToInt (index (SliceF32 7.5) 0) }}`,
+			expected: "7",
+		},
+		{
+			template: `{{ ToFloat (index (SliceUInt 7) 0) }}`,
+			expected: "7",
+		},
+		{
+			template: `{{ ToString (index (SliceUInt 7) 0) }}`,
+			expected: "7",
+		},
+		{
+			template: `{{ $n := Int64 }}{{ eq (print $n) (ToString $n) (print (ToInt $n)) }}`,
+			expected: "true",
+		},
+
+		// Values that are not a number
+		{
+			template: `{{ ToString true }}`,
+			expected: "true",
+		},
+		{
+			template: `{{ ToString (SliceInt 1 2) }}`,
+			expected: "[1,2]",
+		},
+		{
+			template: `{{ ToInt true }}{{ ToFloat true }}{{ ToString nil }}`,
+			expected: "00",
+		},
 	}
 
 	for k, v := range tests {
