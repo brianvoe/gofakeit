@@ -609,3 +609,11 @@ func TestCreditCardNumber_KeepsLongBin(t *testing.T) {
 		}
 	}
 }
+
+func TestCreditCardNumber_KeepsOptions(t *testing.T) {
+	options := CreditCardOptions{Gaps: true}
+	New(11).CreditCardNumber(&options)
+	if options.Types != nil || options.Bins != nil || !options.Gaps {
+		t.Errorf("CreditCardNumber modified options: got %+v", options)
+	}
+}
