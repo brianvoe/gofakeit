@@ -226,7 +226,12 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 		// Get function
 		funcInfo := GetFuncLookup(field.Function)
 		var value any
-		if funcInfo == nil {
+		if field.Function == "autoincrement" {
+			// Count up from 1
+			for i := 1; i <= co.RowCount; i++ {
+				column = append(column, fmt.Sprintf("%d", i))
+			}
+		} else if funcInfo == nil {
 			// Try to run the function through generate
 			for i := 0; i < co.RowCount; i++ {
 				genStr, err := generate(f, field.Function)

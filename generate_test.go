@@ -462,6 +462,19 @@ func TestFixedWidthPadding(t *testing.T) {
 	}
 }
 
+func TestFixedWidthAutoincrement(t *testing.T) {
+	got, err := New(11).FixedWidth(&FixedWidthOptions{
+		RowCount: 3,
+		Fields:   []Field{{Name: "id", Function: "autoincrement"}, {Name: "unit", Function: "Oslo"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "id     unit\n1      Oslo\n2      Oslo\n3      Oslo"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}
+
 func BenchmarkFixedWidthAddresses(b *testing.B) {
 	f := New(11)
 	options := &FixedWidthOptions{
