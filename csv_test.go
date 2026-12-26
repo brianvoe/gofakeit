@@ -109,6 +109,36 @@ func TestCSVNoOptions(t *testing.T) {
 	}
 }
 
+func TestCSVPreservesDelimiter(t *testing.T) {
+	fields := []Field{{Name: "a", Function: "autoincrement"}, {Name: "b", Function: "autoincrement"}}
+	for _, tc := range []struct {
+		delimiter string
+		want      string
+	}{
+		{"", "a,b\n1,1\n"},
+		{",", "a,b\n1,1\n"},
+		{";", "a;b\n1;1\n"},
+		{"\t", "a\tb\n1\t1\n"},
+		{"TaB", "a\tb\n1\t1\n"},
+	} {
+		opts := &CSVOptions{Delimiter: tc.delimiter, RowCount: 1, Fields: fields}
+		got, err := New(11).CSV(opts)
+		if err != nil {
+			t.Fatalf("delimiter %q: %v", tc.delimiter, err)
+		}
+		if string(got) != tc.want {
+			t.Errorf("delimiter %q: got %q, want %q", tc.delimiter, got, tc.want)
+		}
+		if opts.Delimiter != tc.delimiter {
+			t.Errorf("CSV changed the delimiter from %q to %q", tc.delimiter, opts.Delimiter)
+		}
+	}
+
+	if _, err := New(11).CSV(&CSVOptions{Delimiter: "|", RowCount: 1, Fields: fields}); err == nil {
+		t.Error("expected an error for an invalid delimiter")
+	}
+}
+
 func BenchmarkCSVLookup100(b *testing.B) {
 	faker := New(0)
 
