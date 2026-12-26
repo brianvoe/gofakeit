@@ -1,6 +1,7 @@
 package gofakeit
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -212,19 +213,15 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 		}
 	}
 
-	data := [][]string{}
+	columns := make([][]string, len(co.Fields))
 	hasHeader := false
 
-	// Loop through fields, generate data and add to data array
-	for _, field := range co.Fields {
-		// Start new row
-		row := []string{}
-
-		// Add name to first value
+	// Generate one column at a time to preserve the sequence for seeded fakers.
+	for j, field := range co.Fields {
+		column := []string{field.Name}
 		if field.Name != "" {
 			hasHeader = true
 		}
-		row = append(row, field.Name)
 
 		// Get function
 		funcInfo := GetFuncLookup(field.Function)
@@ -237,7 +234,7 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 					return "", err
 				}
 
-				row = append(row, genStr)
+				column = append(column, genStr)
 			}
 		} else {
 			// Generate function value
@@ -248,21 +245,23 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 					return "", err
 				}
 
-				// Add value to row
-				row = append(row, anyToString(value))
+				s, ok := value.(string)
+				if !ok {
+					s = anyToString(value)
+				}
+				column = append(column, s)
 			}
 		}
 
-		// Add row to data
-		data = append(data, row)
+		columns[j] = column
 	}
 
 	var result strings.Builder
 
 	// Calculate column widths
-	colWidths := make([]int, len(data))
-	for i, row := range data {
-		for _, value := range row {
+	colWidths := make([]int, len(columns))
+	for i, column := range columns {
+		for _, value := range column {
 			width := len(value) + 5
 			if width > colWidths[i] {
 				colWidths[i] = width
@@ -270,23 +269,25 @@ func fixeWidthFunc(f *Faker, co *FixedWidthOptions) (string, error) {
 		}
 	}
 
-	// Append table rows to the string, excluding the entire row if the first value is empty
-	for i := 0; i < len(data[0]); i++ {
+	// Reuse a row buffer so we can trim trailing spaces even when the last fields are empty.
+	var row bytes.Buffer
+	for i := 0; i <= co.RowCount; i++ {
 		if !hasHeader && i == 0 {
-			continue // Skip the entire column if the first value is empty
+			continue
 		}
 
-		var resultRow strings.Builder
-		for j, row := range data {
-			resultRow.WriteString(fmt.Sprintf("%-*s", colWidths[j], row[i]))
+		row.Reset()
+		for j, column := range columns {
+			value := column[i]
+			row.WriteString(value)
+			if j < len(columns)-1 {
+				// Match fmt's field width, which counts runes rather than bytes.
+				row.WriteString(strings.Repeat(" ", colWidths[j]-utf8.RuneCountInString(value)))
+			}
 		}
-
-		// Trim trailing spaces
-		result.WriteString(strings.TrimRight(resultRow.String(), " "))
-
-		// Only add new line if not the last row
-		if i != len(data[0])-1 {
-			result.WriteString("\n")
+		result.Write(bytes.TrimRight(row.Bytes(), " "))
+		if i < co.RowCount {
+			result.WriteByte('\n')
 		}
 	}
 
