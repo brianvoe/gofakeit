@@ -629,6 +629,14 @@ func rTime(f *Faker, t reflect.StructField, v reflect.Value, tag string) error {
 			} else {
 				// Default format of time.Now().String()
 				timeFormat = "2006-01-02 15:04:05.999999999 -0700 MST"
+
+				// A zone without a name has its offset again as the name, like +0545 +0545 in Nepal.
+				// Parse only takes whole hours, like -03, as a name, so leave the second one out
+				const offset = len(" +0545")
+				if n := len(timeOutput) - offset; n >= offset && timeOutput[n:] == timeOutput[n-offset:n] {
+					timeOutput = timeOutput[:n]
+					timeFormat = strings.TrimSuffix(timeFormat, " MST")
+				}
 			}
 		}
 

@@ -1411,3 +1411,37 @@ func TestStructDateTimeMonthName(t *testing.T) {
 		})
 	}
 }
+
+// The zone of a local time has no name in some places, like +0545 in Nepal and -0930 in the Marquesas
+func TestStructTimeNumericZone(t *testing.T) {
+	local := time.Local
+	t.Cleanup(func() { time.Local = local })
+
+	for name, offset := range map[string]int{
+		"+0545": 5*60*60 + 45*60,
+		"-0930": -9*60*60 - 30*60,
+		"-03":   -3 * 60 * 60,
+		"UTC":   0,
+	} {
+		time.Local = time.FixedZone(name, offset)
+
+		var user struct {
+			LastLogin time.Time  `fake:"{pastdate}"`
+			Expires   *time.Time `fake:"{futuredate}"`
+		}
+		now := time.Now()
+		if err := New(11).Struct(&user); err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if !user.LastLogin.Before(now) || now.Sub(user.LastLogin) > 13*time.Hour {
+			t.Errorf("%s: last login %v is not in the 12 hours before %v", name, user.LastLogin, now)
+		}
+		if !user.Expires.After(now) || user.Expires.Sub(now) > 13*time.Hour {
+			t.Errorf("%s: expires %v is not in the 12 hours after %v", name, user.Expires, now)
+		}
+		if _, got := user.LastLogin.Zone(); got != offset {
+			t.Errorf("%s: last login has an offset of %d seconds, want %d", name, got, offset)
+		}
+	}
+}
