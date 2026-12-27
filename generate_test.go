@@ -412,6 +412,36 @@ func TestFixedWidthTime(t *testing.T) {
 	}
 }
 
+// The job, address, contact and credit card of a person used to be written as memory addresses
+func TestGenerateStruct(t *testing.T) {
+	for _, function := range []string{"person", "creditcard"} {
+		value, err := New(11).Generate("{" + function + "}")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !json.Valid([]byte(value)) {
+			t.Errorf("%s is not json: %s", function, value)
+		}
+
+		again, err := New(11).Generate("{" + function + "}")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if value != again {
+			t.Errorf("%s with the same seed is different: %s and %s", function, value, again)
+		}
+	}
+
+	// An error is still its message
+	value, err := New(11).Generate("{error}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := New(11).Error().Error(); value != want {
+		t.Errorf("got %q, want %q", value, want)
+	}
+}
+
 // A struct used to be written with the go syntax, like &{Visa 4111111111111111 02/27 123}
 func TestFixedWidthStruct(t *testing.T) {
 	fields := []Field{{Name: "a", Function: "creditcard"}, {Name: "b", Function: "person"}}

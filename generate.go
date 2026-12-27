@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"regexp/syntax"
 	"strings"
 	"unicode"
@@ -116,6 +117,9 @@ func generate(f *Faker, dataVal string) (string, error) {
 			// Write the generated value
 			if s, ok := fValue.(string); ok {
 				result.WriteString(s)
+			} else if reflect.ValueOf(fValue).Kind() == reflect.Pointer {
+				// %v writes the pointers inside a struct, like the job of a person, as memory addresses
+				result.WriteString(anyToString(fValue))
 			} else {
 				result.WriteString(fmt.Sprintf("%v", fValue))
 			}
