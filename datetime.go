@@ -659,7 +659,7 @@ func addDateTimeLookup() {
 		Category:    "datetime",
 		Description: "Division of the year, typically 30 or 31 days long",
 		Example:     "1",
-		Output:      "string",
+		Output:      "int",
 		Aliases: []string{
 			"calendar month", "month value", "monthly unit", "date month", "time month",
 		},
