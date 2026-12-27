@@ -187,3 +187,14 @@ func TestCategories(t *testing.T) {
 		t.Error("Type arrays are not the same.\nExpected: ", expected, "\nGot: ", got)
 	}
 }
+
+func TestRandomMapKeyEmpty(t *testing.T) {
+	for _, m := range []any{nil, map[string]int{}, map[string]int(nil), "not a map", 42} {
+		if key := RandomMapKey(m); key != nil {
+			t.Errorf("RandomMapKey(%#v) = %#v, want nil", m, key)
+		}
+		if key := New(11).RandomMapKey(m); key != nil {
+			t.Errorf("Faker.RandomMapKey(%#v) = %#v, want nil", m, key)
+		}
+	}
+}

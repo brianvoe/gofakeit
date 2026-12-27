@@ -70,7 +70,11 @@ func RandomMapKey(mapI any) any { return randomMapKey(GlobalFaker, mapI) }
 func (f *Faker) RandomMapKey(mapI any) any { return randomMapKey(f, mapI) }
 
 func randomMapKey(f *Faker, mapI any) any {
-	keys := reflect.ValueOf(mapI).MapKeys()
+	v := reflect.ValueOf(mapI)
+	if !v.IsValid() || v.Kind() != reflect.Map || v.Len() == 0 {
+		return nil
+	}
+	keys := v.MapKeys()
 
 	// A map is read in a random order, sort the keys so the same seed picks the same key
 	sort.Slice(keys, func(i, j int) bool { return lessMapKey(keys[i], keys[j]) })
