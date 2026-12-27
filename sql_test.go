@@ -170,6 +170,17 @@ func TestSQLTimeValues(t *testing.T) {
 	}
 }
 
+// The month was written as a string, unlike the day and the year
+func TestSQLMonth(t *testing.T) {
+	got, err := New(11).SQL(&SQLOptions{Table: "t", Count: 1, Fields: []Field{{Name: "m", Function: "month"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := fmt.Sprintf("INSERT INTO t (m) VALUES (%d);", New(11).Month()); got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 func TestSQLQuotes(t *testing.T) {
 	AddFuncLookup("withquote", Info{
 		Category:    "custom",
