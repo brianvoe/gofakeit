@@ -49,6 +49,11 @@ func generate(f *Faker, dataVal string) (string, error) {
 	// Replace # with numbers and ? with letters
 	dataVal = restoreRegexParams(replaceWithNumbersAndLetters(f, dataVal), dataVal)
 
+	return generateFuncs(f, dataVal)
+}
+
+// generateFuncs replaces the functions within {} and leaves any # and ? as they are
+func generateFuncs(f *Faker, dataVal string) (string, error) {
 	// Check if string has any replaceable values
 	if !strings.Contains(dataVal, "{") {
 		return dataVal, nil

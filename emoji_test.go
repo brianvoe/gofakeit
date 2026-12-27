@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/brianvoe/gofakeit/v7/data"
 )
 
 func ExampleEmoji() {
@@ -219,6 +221,26 @@ func TestEmojiSentence(t *testing.T) {
 	sentence := EmojiSentence()
 	if sentence == "" {
 		t.Error("Emoji sentence with 0 count should not be empty")
+	}
+}
+
+// The ? and # of a sentence used to be replaced with a random letter and number
+func TestEmojiSentencePunctuation(t *testing.T) {
+	sentences := data.Data["emoji"]["sentence"]
+	t.Cleanup(func() { data.Data["emoji"]["sentence"] = sentences })
+
+	for _, sentence := range sentences {
+		if !strings.ContainsAny(sentence, "?#") {
+			continue
+		}
+		data.Data["emoji"]["sentence"] = []string{sentence}
+
+		got := New(11).EmojiSentence()
+		for _, mark := range []string{"?", "#"} {
+			if strings.Count(got, mark) < strings.Count(sentence, mark) {
+				t.Errorf("%q lost its %s: %q", sentence, mark, got)
+			}
+		}
 	}
 }
 

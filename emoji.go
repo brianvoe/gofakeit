@@ -216,7 +216,8 @@ func EmojiSentence() string { return emojiSentence(GlobalFaker) }
 func (f *Faker) EmojiSentence() string { return emojiSentence(f) }
 
 func emojiSentence(f *Faker) string {
-	sentence, err := generate(f, getRandValue(f, []string{"emoji", "sentence"}))
+	// The # and ? in a sentence are punctuation, not placeholders for a number or letter
+	sentence, err := generateFuncs(f, getRandValue(f, []string{"emoji", "sentence"}))
 	if err != nil {
 		return ""
 	}
