@@ -305,6 +305,25 @@ func TestSQLNoFields(t *testing.T) {
 	}
 }
 
+func TestSQLNilOptions(t *testing.T) {
+	f := New(11)
+
+	// A nil SQLOptions should produce random SQL rather than panic
+	for i := 0; i < 100; i++ {
+		res, err := f.SQL(nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(res, "INSERT INTO ") {
+			t.Fatalf("expected an INSERT statement, got %q", res)
+		}
+	}
+
+	if _, err := SQL(nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSQLNilFields(t *testing.T) {
 	Seed(11)
 
