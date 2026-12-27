@@ -192,7 +192,7 @@ func coordinateInRange(f *Faker, lower, upper float64) float64 {
 }
 
 func latitudeInRange(f *Faker, min, max float64) (float64, error) {
-	if min > max || min < -90 || min > 90 || max < -90 || max > 90 {
+	if !(min >= -90 && min <= max && max <= 90) {
 		return 0, errors.New("invalid min or max range, must be valid floats and between -90 and 90")
 	}
 	return coordinateInRange(f, min, max), nil
@@ -217,7 +217,7 @@ func (f *Faker) LongitudeInRange(min, max float64) (float64, error) {
 }
 
 func longitudeInRange(f *Faker, min, max float64) (float64, error) {
-	if min > max || min < -180 || min > 180 || max < -180 || max > 180 {
+	if !(min >= -180 && min <= max && max <= 180) {
 		return 0, errors.New("invalid min or max range, must be valid floats and between -180 and 180")
 	}
 	return coordinateInRange(f, min, max), nil

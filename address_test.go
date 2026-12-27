@@ -2,6 +2,7 @@ package gofakeit
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"testing"
 )
@@ -343,6 +344,20 @@ func ExampleFaker_Longitude() {
 func BenchmarkLongitude(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		Longitude()
+	}
+}
+
+func TestCoordinateRangeNaN(t *testing.T) {
+	for name, generate := range map[string]func(float64, float64) (float64, error){
+		"latitude":  LatitudeInRange,
+		"longitude": LongitudeInRange,
+	} {
+		if got, err := generate(math.NaN(), 10); err == nil {
+			t.Errorf("%s: expected an error for NaN minimum, got %v", name, got)
+		}
+		if got, err := generate(-10, math.NaN()); err == nil {
+			t.Errorf("%s: expected an error for NaN maximum, got %v", name, got)
+		}
 	}
 }
 
