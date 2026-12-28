@@ -34,7 +34,7 @@ func structFunc(f *Faker, v any) error {
 	if !rv.IsValid() || (rv.Kind() == reflect.Pointer && rv.IsNil()) {
 		return errors.New("cannot populate a nil Struct destination")
 	}
-	return r(f, rv.Type(), rv, "", 0, 0)
+	return r(f, rv.Type(), rv, "", "", 0, 0)
 }
 
 // isJSONRawMessage reports whether t is encoding/json.RawMessage.
@@ -45,7 +45,8 @@ func isJSONRawMessage(t reflect.Type) bool {
 	return t.PkgPath() == "encoding/json/jsontext" && t.Name() == "Value" && t.Kind() == reflect.Slice && t.Elem().Kind() == reflect.Uint8
 }
 
-func r(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, depth int) error {
+// r fills in v based on the fake tag of the field. The format tag of the field is only used by times.
+func r(f *Faker, t reflect.Type, v reflect.Value, tag string, format string, size int, depth int) error {
 	// Handle special types
 
 	// encoding/json has two special types: RawMessage and Number.
@@ -61,9 +62,9 @@ func r(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, depth in
 	// Handle generic types
 	switch t.Kind() {
 	case reflect.Pointer:
-		return rPointer(f, t, v, tag, size, depth)
+		return rPointer(f, t, v, tag, format, size, depth)
 	case reflect.Struct:
-		return rStruct(f, t, v, tag, depth)
+		return rStruct(f, t, v, tag, format, depth)
 	case reflect.String:
 		return rString(f, t, v, tag)
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
@@ -75,7 +76,7 @@ func r(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, depth in
 	case reflect.Bool:
 		return rBool(f, t, v, tag)
 	case reflect.Array, reflect.Slice:
-		return rSlice(f, t, v, tag, size, depth)
+		return rSlice(f, t, v, tag, format, size, depth)
 	case reflect.Map:
 		return rMap(f, t, v, tag, size, depth)
 	}
@@ -135,7 +136,7 @@ func rCustom(f *Faker, v reflect.Value, tag string) error {
 	return nil
 }
 
-func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) error {
+func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, format string, depth int) error {
 	// Prevent recursing deeper than configured levels
 	if depth >= RecursiveDepth {
 		return nil
@@ -143,7 +144,12 @@ func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) e
 
 	// Check if tag exists, if so run custom function
 	if t.Name() != "" && tag != "" {
-		return rCustom(f, v, tag)
+		err := rCustom(f, v, tag)
+		if err != nil && t == reflect.TypeFor[time.Time]() {
+			// A time in a slice or array can also come from text, like a time field
+			return rTime(f, v, tag, format)
+		}
+		return err
 	}
 
 	// Check if struct is fakeable
@@ -193,7 +199,7 @@ func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) e
 			}
 
 			// Run rTime on the element
-			err := rTime(f, elementT, elemV, fakeTag)
+			err := rTime(f, elemV, fakeTag, elementT.Tag.Get("format"))
 			if err != nil {
 				return err
 			}
@@ -238,7 +244,7 @@ func rStruct(f *Faker, t reflect.Type, v reflect.Value, tag string, depth int) e
 		}
 
 		// Recursively call r() to fill in the struct
-		err := r(f, elementT.Type, elementV, fakeTag, size, depth+1)
+		err := r(f, elementT.Type, elementV, fakeTag, elementT.Tag.Get("format"), size, depth+1)
 		if err != nil {
 			return err
 		}
@@ -255,7 +261,7 @@ func isStructOrPointer(t reflect.Type) bool {
 	return t.Kind() == reflect.Struct
 }
 
-func rPointer(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, depth int) error {
+func rPointer(f *Faker, t reflect.Type, v reflect.Value, tag string, format string, size int, depth int) error {
 	elemT := t.Elem()
 	// Prevent recursing deeper than configured levels
 	if depth >= RecursiveDepth {
@@ -267,14 +273,14 @@ func rPointer(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, d
 			return nil
 		}
 		nv := reflect.New(elemT).Elem()
-		err := r(f, elemT, nv, tag, size, depth+1)
+		err := r(f, elemT, nv, tag, format, size, depth+1)
 		if err != nil {
 			return err
 		}
 
 		v.Set(nv.Addr())
 	} else {
-		err := r(f, elemT, v.Elem(), tag, size, depth+1)
+		err := r(f, elemT, v.Elem(), tag, format, size, depth+1)
 		if err != nil {
 			return err
 		}
@@ -283,7 +289,7 @@ func rPointer(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, d
 	return nil
 }
 
-func rSlice(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, depth int) error {
+func rSlice(f *Faker, t reflect.Type, v reflect.Value, tag string, format string, size int, depth int) error {
 	// If you cant even set it dont even try
 	if !v.CanSet() {
 		return errors.New("cannot set slice")
@@ -332,7 +338,7 @@ func rSlice(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, dep
 	// Loop through the elements length and set based upon the index
 	for i := 0; i < size; i++ {
 		nv := reflect.New(elemT)
-		err := r(f, elemT, nv.Elem(), tag, ogSize, depth+1)
+		err := r(f, elemT, nv.Elem(), tag, format, ogSize, depth+1)
 		if err != nil {
 			return err
 		}
@@ -386,14 +392,14 @@ func rMap(f *Faker, t reflect.Type, v reflect.Value, tag string, size int, depth
 	for i := 0; i < newSize; i++ {
 		// Create new key
 		mapIndex := reflect.New(t.Key())
-		err := r(f, t.Key(), mapIndex.Elem(), "", -1, depth+1)
+		err := r(f, t.Key(), mapIndex.Elem(), "", "", -1, depth+1)
 		if err != nil {
 			return err
 		}
 
 		// Create new value
 		mapValue := reflect.New(t.Elem())
-		err = r(f, t.Elem(), mapValue.Elem(), "", -1, depth+1)
+		err = r(f, t.Elem(), mapValue.Elem(), "", "", -1, depth+1)
 		if err != nil {
 			return err
 		}
@@ -602,7 +608,7 @@ func rBool(f *Faker, t reflect.Type, v reflect.Value, tag string) error {
 }
 
 // rTime will set a time.Time field the best it can from either the default date tag or from the generate tag
-func rTime(f *Faker, t reflect.StructField, v reflect.Value, tag string) error {
+func rTime(f *Faker, v reflect.Value, tag string, format string) error {
 	if tag != "" {
 		// Generate time
 		timeOutput, err := generate(f, tag)
@@ -618,9 +624,9 @@ func rTime(f *Faker, t reflect.StructField, v reflect.Value, tag string) error {
 		}
 
 		// Check to see if they are passing in a format	to parse the time
-		timeFormat, timeFormatOK := t.Tag.Lookup("format")
-		if timeFormatOK {
-			timeFormat = javaDateTimeFormatToGolangFormat(timeFormat)
+		timeFormat := ""
+		if format != "" {
+			timeFormat = javaDateTimeFormatToGolangFormat(format)
 		} else {
 			// If tag == "{date}" use time.RFC3339
 			// They are attempting to use the default date lookup
