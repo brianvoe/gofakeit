@@ -98,7 +98,7 @@ func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
 }
 
 // sqlWriteValue writes a value as the proper SQL type. Strings, bytes and times are quoted.
-// Slices, maps and structs are written as quoted json, the same as in csv.
+// Arrays, slices, maps and structs are written as quoted JSON.
 func sqlWriteValue(sb *strings.Builder, t string, val any) error {
 	if tm, ok := val.(time.Time); ok {
 		var buf [64]byte
@@ -129,7 +129,7 @@ func sqlWriteValue(sb *strings.Builder, t string, val any) error {
 		switch reflect.ValueOf(value).Kind() {
 		case reflect.String:
 			sqlWriteQuoted(sb, fmt.Sprint(value))
-		case reflect.Struct, reflect.Pointer, reflect.Map, reflect.Slice:
+		case reflect.Struct, reflect.Pointer, reflect.Map, reflect.Slice, reflect.Array:
 			b, err := json.Marshal(value)
 			if err != nil {
 				return err

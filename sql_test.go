@@ -362,6 +362,8 @@ func TestSQLNilTable(t *testing.T) {
 }
 
 func TestSQLNestedValues(t *testing.T) {
+	fixedValueLookup(t, "sql_pair", [2]string{"O'Neil", "New York"})
+
 	weighted := NewMapParams()
 	for _, option := range []string{"it's", "it's"} {
 		weighted.Add("options", option)
@@ -371,6 +373,9 @@ func TestSQLNestedValues(t *testing.T) {
 		field Field
 		want  func(value string) bool
 	}{
+		{Field{Name: "a", Function: "sql_pair"}, func(value string) bool {
+			return value == `["O'Neil","New York"]`
+		}},
 		{Field{Name: "a", Function: "nicecolors"}, func(value string) bool {
 			var colors []string
 			return json.Unmarshal([]byte(value), &colors) == nil && len(colors) > 0
