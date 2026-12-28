@@ -786,6 +786,60 @@ func TestStructNestedDateTime(t *testing.T) {
 	}
 }
 
+// The fake and format tags of a slice or array of times are used for each time, like on a time field
+func TestStructNestedDateTimeTags(t *testing.T) {
+	var nested struct {
+		Tag          []time.Time  `fake:"{date}" fakesize:"2"`
+		PointerTag   []*time.Time `fake:"{date}" fakesize:"2"`
+		Format       []time.Time  `fake:"{number:1900,1950}-12-05" format:"2006-01-02" fakesize:"2"`
+		JavaFormat   [2]time.Time `fake:"{number:1900,1950}-12-05" format:"yyyy-MM-dd"`
+		PointerRange []*time.Time `fake:"{daterange:1900-01-01,1950-12-31,yyyy-MM-dd}" format:"yyyy-MM-dd" fakesize:"2"`
+		Past         []time.Time  `fake:"{pastdate}" fakesize:"2"`
+	}
+	if err := New(11).Struct(&nested); err != nil {
+		t.Fatal(err)
+	}
+
+	times := map[string][]time.Time{
+		"Tag": nested.Tag, "Format": nested.Format, "JavaFormat": nested.JavaFormat[:], "Past": nested.Past,
+	}
+	for _, v := range nested.PointerTag {
+		times["PointerTag"] = append(times["PointerTag"], *v)
+	}
+	for _, v := range nested.PointerRange {
+		times["PointerRange"] = append(times["PointerRange"], *v)
+	}
+
+	for _, name := range []string{"Tag", "PointerTag", "Format", "JavaFormat", "PointerRange", "Past"} {
+		if len(times[name]) != 2 {
+			t.Errorf("%s: expected 2 times, got %d", name, len(times[name]))
+		}
+		for _, v := range times[name] {
+			if v.IsZero() {
+				t.Errorf("%s: expected a random time, got %s", name, v)
+			}
+			switch name {
+			case "Format", "JavaFormat":
+				if v.Year() < 1900 || v.Year() > 1950 || v.Month() != time.December || v.Day() != 5 {
+					t.Errorf("%s: expected December 5 of 1900 to 1950, got %s", name, v)
+				}
+			case "PointerRange":
+				if v.Year() < 1900 || v.Year() > 1950 {
+					t.Errorf("%s: expected a year from 1900 to 1950, got %s", name, v)
+				}
+			}
+		}
+	}
+
+	// A value that is not a time is still an error
+	var invalid struct {
+		Times []time.Time `fake:"{firstname}" fakesize:"1"`
+	}
+	if err := New(11).Struct(&invalid); err == nil {
+		t.Errorf("expected an error, got %v", invalid.Times)
+	}
+}
+
 func TestStructSetSubStruct(t *testing.T) {
 	Seed(11)
 
