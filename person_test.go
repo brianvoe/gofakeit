@@ -776,6 +776,21 @@ func TestTeams(t *testing.T) {
 	}
 }
 
+func TestTeamsRepeatedNames(t *testing.T) {
+	people := []string{"Ada", "Ben", "Chen", "Dee", "Eli"}
+	names := []string{"red", "blue", "red"}
+	original := slices.Clone(names)
+
+	got := New(11).Teams(people, names)
+	want := New(11).Teams(people, []string{"red", "blue"})
+	if len(got) != len(want) || !slices.Equal(got["red"], want["red"]) || !slices.Equal(got["blue"], want["blue"]) {
+		t.Fatalf("repeated team name: got %v, want %v", got, want)
+	}
+	if !slices.Equal(names, original) {
+		t.Fatalf("Teams changed team names: got %v, want %v", names, original)
+	}
+}
+
 func BenchmarkTeams(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		Teams(
