@@ -351,8 +351,12 @@ func regexReserve(re *syntax.Regexp) int {
 		// The ranges are sorted, so the last one holds the longest rune
 		end := re.Rune[len(re.Rune)-1]
 		if end == unicode.MaxRune {
-			// regexGenerate picks from allStr for a class that runs to the last rune
-			return 1
+			// Only classes with a match in allStr are guaranteed to use one byte.
+			for _, c := range allStr {
+				if regexClassContains(re.Rune, c) {
+					return 1
+				}
+			}
 		}
 		if n := utf8.RuneLen(end); n > 0 {
 			return n
@@ -380,6 +384,27 @@ func regexReserve(re *syntax.Regexp) int {
 	}
 
 	return 0
+}
+
+// Character classes in regexp/syntax are sorted pairs of inclusive bounds.
+func regexClassContains(ranges []rune, c rune) bool {
+	for i := 0; i < len(ranges); i += 2 {
+		if c < ranges[i] {
+			return false
+		}
+		if c <= ranges[i+1] {
+			return true
+		}
+	}
+	return false
+}
+
+// The surrogate range [0xd800, 0xe000) cannot be encoded in UTF-8.
+const surrogateStart, surrogateEnd = 0xd800, 0xe000
+
+func regexRangeSize(lo, hi rune) int {
+	surrogates := max(0, min(hi+1, surrogateEnd)-max(lo, surrogateStart))
+	return int(hi - lo + 1 - surrogates)
 }
 
 // regexConcat writes each of subs to b one after the other. Each sub gets what is left of the limit
@@ -446,48 +471,38 @@ func regexGenerate(f *Faker, re *syntax.Regexp, limit int) string {
 		}
 		return b.String()
 	case syntax.OpCharClass: // matches Runes interpreted as range pair list
-		// number of possible chars
-		sum := 0
-		for i := 0; i < len(re.Rune); i += 2 {
-			sum += int(re.Rune[i+1]-re.Rune[i]) + 1
-			if re.Rune[i+1] == 0x10ffff { // rune range end
-				sum = -1
-				break
-			}
-		}
-
-		// pick random char in range (inverse match group)
-		if sum == -1 {
-			chars := []uint8{}
-			for j := range len(allStr) {
-				c := allStr[j]
-
-				// Check c in range
-				for i := 0; i < len(re.Rune); i += 2 {
-					if rune(c) >= re.Rune[i] && rune(c) <= re.Rune[i+1] {
-						chars = append(chars, c)
-						break
-					}
+		// Prefer the usual characters for negated classes, in the same order for seeded fakers.
+		// A class such as [^[:ascii:]] has no such characters, so use its ranges below.
+		if len(re.Rune) > 0 && re.Rune[len(re.Rune)-1] == unicode.MaxRune {
+			chars := make([]byte, 0, len(allStr))
+			for i := range len(allStr) {
+				if regexClassContains(re.Rune, rune(allStr[i])) {
+					chars = append(chars, allStr[i])
 				}
 			}
 			if len(chars) > 0 {
-				return string([]byte{chars[f.IntN(len(chars))]})
+				return string(chars[f.IntN(len(chars))])
 			}
 		}
 
-		r := f.IntN(int(sum))
-		var ru rune
-		sum = 0
+		size := 0
 		for i := 0; i < len(re.Rune); i += 2 {
-			gap := int(re.Rune[i+1]-re.Rune[i]) + 1
-			if sum+gap > r {
-				ru = re.Rune[i] + rune(r-sum)
-				break
-			}
-			sum += gap
+			size += regexRangeSize(re.Rune[i], re.Rune[i+1])
 		}
-
-		return string(ru)
+		r := f.IntN(size)
+		for i := 0; i < len(re.Rune); i += 2 {
+			lo, hi := re.Rune[i], re.Rune[i+1]
+			n := regexRangeSize(lo, hi)
+			if r < n {
+				c := lo + rune(r)
+				if lo < surrogateEnd && c >= surrogateStart {
+					c += surrogateEnd - max(lo, surrogateStart)
+				}
+				return string(c)
+			}
+			r -= n
+		}
+		return ""
 	case syntax.OpAnyCharNotNL, syntax.OpAnyChar: // matches any character(and except newline)
 		return randCharacter(f, allStr)
 	case syntax.OpBeginLine: // matches empty string at beginning of line
