@@ -17,6 +17,8 @@ func TestCurrencyReplacements(t *testing.T) {
 		{"ANG", "XCG", "Caribbean Guilder"},
 		{"SLL", "SLE", "Sierra Leone Leone"},
 		{"ZWL", "ZWG", "Zimbabwe Gold"},
+		// Not a successor, SSP was missing and takes the place of CUC so a seed keeps giving the same currency
+		{"CUC", "SSP", "South Sudan Pound"},
 	} {
 		if slices.Contains(codes, tc.old) {
 			t.Errorf("retired currency code %s is still present", tc.old)
