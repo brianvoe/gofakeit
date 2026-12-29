@@ -313,14 +313,14 @@ func ExampleSocialMedia() {
 	Seed(11)
 	fmt.Println(SocialMedia())
 
-	// Output: https://linkedin.com/in/CuriosCasino7
+	// Output: https://linkedin.com/in/CuriousCasino7
 }
 
 func ExampleFaker_SocialMedia() {
 	f := New(11)
 	fmt.Println(f.SocialMedia())
 
-	// Output: https://linkedin.com/in/CuriosCasino7
+	// Output: https://linkedin.com/in/CuriousCasino7
 }
 
 func BenchmarkSocialMedia(b *testing.B) {
