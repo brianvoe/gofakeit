@@ -2,9 +2,30 @@ package data
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestCurrencyReplacements(t *testing.T) {
+	codes, names := Currency["short"], Currency["long"]
+	if len(codes) != len(names) {
+		t.Fatalf("got %d currency codes and %d names", len(codes), len(names))
+	}
+
+	for _, tc := range []struct{ old, code, name string }{
+		{"ANG", "XCG", "Caribbean Guilder"},
+		{"SLL", "SLE", "Sierra Leone Leone"},
+		{"ZWL", "ZWG", "Zimbabwe Gold"},
+	} {
+		if slices.Contains(codes, tc.old) {
+			t.Errorf("retired currency code %s is still present", tc.old)
+		}
+		if i := slices.Index(codes, tc.code); i < 0 || names[i] != tc.name {
+			t.Errorf("expected %s to be paired with %q", tc.code, tc.name)
+		}
+	}
+}
 
 func TestList(t *testing.T) {
 	// List data
