@@ -194,10 +194,10 @@ func ok(w http.ResponseWriter, data any, contentType string) {
 	case reflect.Bool:
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		resp = []byte(fmt.Sprintf("%v", data))
-	case reflect.Int, reflect.Int8, reflect.Int32, reflect.Int64:
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		resp = []byte(fmt.Sprintf("%v", data))
-	case reflect.Uint, reflect.Uint8, reflect.Uint32, reflect.Uint64:
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		resp = []byte(fmt.Sprintf("%v", data))
 	case reflect.Float32, reflect.Float64:

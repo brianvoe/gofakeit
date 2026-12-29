@@ -232,6 +232,15 @@ func TestGetFunctionsReturningBytes(t *testing.T) {
 	}
 }
 
+func TestGetIntegerContentType(t *testing.T) {
+	for _, path := range []string{"/int", "/int8", "/int16", "/int32", "/int64", "/uint", "/uint8", "/uint16", "/uint32", "/uint64"} {
+		_, contentType, body := getRaw(t, path, url.Values{})
+		if contentType != "text/plain; charset=utf-8" {
+			t.Errorf("%s: was expecting text/plain, got %q with body %q", path, contentType, body)
+		}
+	}
+}
+
 func TestPostAllRequests(t *testing.T) {
 	for field, info := range gofakeit.FuncLookups {
 		var mapData map[string][]string
