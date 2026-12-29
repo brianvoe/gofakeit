@@ -623,6 +623,25 @@ func TestRegex(t *testing.T) {
 	}
 }
 
+func TestRegexNonASCIIClass(t *testing.T) {
+	f := New(11)
+	for _, pattern := range []string{
+		`[^[:ascii:]]{1000}`,
+		`[\x{10000}-\x{10FFFF}]{1000}`,
+		`[\x{D7FF}-\x{E000}]{8}`, // Only the two endpoints are valid runes.
+	} {
+		re := regexp.MustCompile("^(?:" + pattern + ")$")
+		if got := f.Regex(pattern); !re.MatchString(got) {
+			t.Errorf("%s gave %.60q, which does not match", pattern, got)
+		}
+	}
+
+	// With no match in allStr the generator used to pick the first rune every time.
+	if got := f.Regex(`[^[:ascii:]]{8}`); got == strings.Repeat("\u0080", 8) {
+		t.Errorf("got the first rune of the class eight times: %q", got)
+	}
+}
+
 func TestRegexLongRepeat(t *testing.T) {
 	for _, pattern := range []string{`a{1000}`, `\d{1000}`, `x{700}$`, `^[a-z]{999}$`, `(ab){500}`, `[^0-9]{600}`, `\w{900}!`} {
 		compiled := regexp.MustCompile("^(?:" + pattern + ")$")
