@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"reflect"
 	"regexp/syntax"
 	"strings"
@@ -534,10 +533,14 @@ func regexGenerate(f *Faker, re *syntax.Regexp, limit int) string {
 		}
 		return b.String()
 	case syntax.OpRepeat: // matches Sub[0] at least Min times, at most Max (Max == -1 is no limit)
+		most := re.Max
+		if most == -1 {
+			// The same as a{n}a*
+			most = re.Min + 10
+		}
 		count := 0
-		re.Max = int(math.Min(float64(re.Max), float64(10)))
-		if re.Max > re.Min {
-			count = f.IntN(re.Max - re.Min + 1)
+		if most > re.Min {
+			count = f.IntN(most - re.Min + 1)
 		}
 		return regexRepeat(f, re, re.Min, count, limit)
 	case syntax.OpConcat: // matches concatenation of Subs

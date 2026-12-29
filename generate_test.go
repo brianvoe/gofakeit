@@ -681,6 +681,31 @@ func TestRegexRepeatCounts(t *testing.T) {
 	}
 }
 
+// Every count of {n,m} is possible, an upper bound above 10 used to be ignored: {15,20} always gave 15.
+// {n,} repeats up to 10 more times, it used to give n every time
+func TestRegexRepeatRange(t *testing.T) {
+	f := New(11)
+
+	for _, tc := range []struct {
+		pattern  string
+		min, max int
+	}{
+		{`a{2,5}`, 2, 5},
+		{`a{7,14}`, 7, 14},
+		{`a{15,20}`, 15, 20},
+		{`a{0,30}`, 0, 30},
+		{`a{2,}`, 2, 12},
+		{`a{12,}`, 12, 22},
+		{`a{12}`, 12, 12},
+	} {
+		var lengths []int
+		for range 20000 {
+			lengths = append(lengths, len(f.Regex(tc.pattern)))
+		}
+		checkUniformCounts(t, tc.pattern, tc.min, tc.max, lengths)
+	}
+}
+
 // Nested repeats can ask for far more than the length limit (10 repeats on each level), the output has to stay
 // a match instead of returning the "Length limit reached" message
 func TestRegexNestedRepeats(t *testing.T) {
