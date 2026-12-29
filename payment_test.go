@@ -433,8 +433,8 @@ func ExampleFaker_BitcoinAddress() {
 func TestBitcoinAddress(t *testing.T) {
 	f := New(11)
 
-	// 26 to 35 characters from the Base58 alphabet (no 0, O, I and l), starting with 1 or 3
-	address := regexp.MustCompile(`^[13][1-9A-HJ-NP-Za-km-z]{25,34}$`)
+	// 26 to 34 characters from the Base58 alphabet (no 0, O, I and l), starting with 1 or 3
+	address := regexp.MustCompile(`^[13][1-9A-HJ-NP-Za-km-z]{25,33}$`)
 	for range 10000 {
 		got := f.BitcoinAddress()
 		if !address.MatchString(got) {

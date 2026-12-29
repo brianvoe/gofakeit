@@ -271,7 +271,9 @@ func (f *Faker) BitcoinAddress() string { return bitcoinAddress(f) }
 
 func bitcoinAddress(f *Faker) string {
 	prefix := randomString(f, []string{"1", "3"})
-	size := number(f, 25, 34)
+	// An address has at most 34 characters with the prefix. Capped instead of picked from a smaller range,
+	// so a seed keeps giving the same address
+	size := min(number(f, 25, 34), 33)
 
 	var b strings.Builder
 	b.Grow(len(prefix) + size)
