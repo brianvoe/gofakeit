@@ -40,6 +40,17 @@ func ExampleFaker_NiceColors() {
 	// Output: [#fffbb7 #a6f6af #66b6ab #5b7c8d #4f2958]
 }
 
+func TestNiceColorsReturnsIndependentPalette(t *testing.T) {
+	palette := New(11).NiceColors()
+	first := palette[0]
+	defer func() { palette[0] = first }()
+
+	palette[0] = strings.TrimPrefix(first, "#")
+	if got := New(11).NiceColors()[0]; got != first {
+		t.Fatalf("editing one palette changed another: got %q, want %q", got, first)
+	}
+}
+
 func BenchmarkNiceColors(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		NiceColors()
