@@ -196,7 +196,13 @@ func timeZoneOffset(f *Faker) float32 {
 // Single letters are matched only when they are not part of a word, so Go text
 // such as January, Monday, and PM is left alone.
 var javaToGoTimeTokens = []struct{ java, golang string }{
+	{"SSSSSSSSS", "000000000"},
+	{"SSSSSSSS", "00000000"},
+	{"SSSSSSS", "0000000"},
+	{"SSSSSS", "000000"},
+	{"SSSSS", "00000"},
 	{"zz:zz", "Z07:00"},
+	{"SSSS", "0000"},
 	{"zzzz", "Z0700"},
 	{"yyyy", "2006"},
 	{"MMMM", "January"},
@@ -204,6 +210,12 @@ var javaToGoTimeTokens = []struct{ java, golang string }{
 	{"SSS", "000"},
 	{"ddd", "_2"},
 	{"MMM", "Jan"},
+	{"EEE", "Mon"},
+	{"XXX", "Z07:00"},
+	{"zzz", "MST"},
+	{"SS", "00"},
+	{"EE", "Mon"},
+	{"XX", "Z0700"},
 	{"HH", "15"},
 	{"hh", "03"},
 	{"mm", "04"},
@@ -224,6 +236,8 @@ var javaToGoTimeTokens = []struct{ java, golang string }{
 	{"Z", "-07"},
 	{"z", "MST"},
 	{"E", "Mon"},
+	{"S", "0"},
+	{"X", "Z07"},
 }
 
 // javaToGoTimeLayouts looks up the Go layout of a Java token
@@ -295,6 +309,14 @@ func javaDateTimeFormatToGolangFormat(format string) string {
 // word is copied.
 func appendJavaWord(b []byte, format string, start, end int) []byte {
 	word := format[start:end]
+
+	// Go reads zeros as a fraction only after a period or a comma, so a single S anywhere
+	// else is text, as in São
+	if word[0] == 'S' && (len(word) == 1 || word[1] != 'S') &&
+		(start == 0 || (format[start-1] != '.' && format[start-1] != ',')) {
+		return append(b, word...)
+	}
+
 	if layout, ok := javaToGoTimeLayouts[word]; ok {
 		// Z07:00 and Z0700 are already Go layouts. A Java Z is an offset.
 		if word == "Z" && strings.HasPrefix(format[end:], "07") {
