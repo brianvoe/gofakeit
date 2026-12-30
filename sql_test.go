@@ -403,3 +403,38 @@ func TestSQLNestedValues(t *testing.T) {
 		}
 	}
 }
+
+func TestSQLNilFieldValues(t *testing.T) {
+	number := 7
+	for _, tc := range []struct {
+		name   string
+		output string
+		value  any
+		want   string
+	}{
+		{"any", "any", nil, "NULL"},
+		{"string", "string", nil, "NULL"},
+		{"bytes", "[]byte", nil, "NULL"},
+		{"nil_pointer", "*int", (*int)(nil), "NULL"},
+		{"nil_time_pointer", "*time.Time", (*time.Time)(nil), "NULL"},
+		{"pointer", "*int", &number, "'7'"},
+		{"text", "string", "NULL", "'NULL'"},
+		{"empty_text", "string", "", "''"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			name := "sql_nil_field_values_" + tc.name
+			AddFuncLookup(name, Info{Output: tc.output, Generate: func(*Faker, *MapParams, *Info) (any, error) { return tc.value, nil }})
+			t.Cleanup(func() { RemoveFuncLookup(name) })
+
+			got, err := New(1).SQL(&SQLOptions{Table: "people", Count: 2, Fields: []Field{{Name: "id", Function: "autoincrement"}, {Name: "value", Function: name}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			want := "INSERT INTO people (id, value) VALUES (1, " + tc.want + "),(2, " + tc.want + ");"
+			if got != want {
+				t.Fatalf("got %s, want %s", got, want)
+			}
+		})
+	}
+}
