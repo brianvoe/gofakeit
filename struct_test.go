@@ -1394,6 +1394,8 @@ func TestStructDateTimeParsingBoundaries(t *testing.T) {
 		{name: "month abbrev java", tag: "8 Jan 1912", format: "dd MMM yyyy", want: time.Date(1912, 1, 8, 0, 0, 0, 0, time.UTC)},
 		{name: "weekday", tag: "Monday, 8 January 1912 3:4:5", format: "Monday, 02 January 2006 15:04:05", want: time.Date(1912, 1, 8, 3, 4, 5, 0, time.UTC)},
 		{name: "weekday java", tag: "Monday, 8 January 1912 3:4:5", format: "EEEE, dd MMMM yyyy HH:mm:ss", want: time.Date(1912, 1, 8, 3, 4, 5, 0, time.UTC)},
+		{name: "weekday abbrev java", tag: "Mon, 8 Jan 1912 3:4:5", format: "EEE, dd MMM yyyy HH:mm:ss", want: time.Date(1912, 1, 8, 3, 4, 5, 0, time.UTC)},
+		{name: "microseconds and offset java", tag: "1912-08-13T03:04:05.123456+02:00", format: "yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX", want: time.Date(1912, 8, 13, 1, 4, 5, 123456000, time.UTC)},
 		{name: "12 hour", tag: "1912-8-13 3:4:5 PM", format: "2006-01-02 03:04:05 PM", want: time.Date(1912, 8, 13, 15, 4, 5, 0, time.UTC)},
 		{name: "12 hour java", tag: "1912-8-13 3:4:5 pm", format: "yyyy-MM-dd hh:mm:ss a", want: time.Date(1912, 8, 13, 15, 4, 5, 0, time.UTC)},
 		{name: "invalid month name", tag: "31 February 2013", format: "02 January 2006", wantError: true},
