@@ -100,6 +100,12 @@ func sqlFunc(f *Faker, so *SQLOptions) (string, error) {
 // sqlWriteValue writes a value as the proper SQL type. Strings, bytes and times are quoted.
 // Slices, maps and structs are written as quoted json, the same as in csv.
 func sqlWriteValue(sb *strings.Builder, t string, val any) error {
+	// A lookup function without a value, nil or a nil pointer, is NULL whatever its output type is
+	if v := reflect.ValueOf(val); !v.IsValid() || (v.Kind() == reflect.Pointer && v.IsNil()) {
+		sb.WriteString("NULL")
+		return nil
+	}
+
 	if tm, ok := val.(time.Time); ok {
 		var buf [64]byte
 		sb.WriteByte('\'')
