@@ -93,8 +93,20 @@ func creditCardType(f *Faker) string {
 	return data.CreditCards[randomString(f, data.CreditCardTypes)].Display
 }
 
+// creditCardByType finds a card by its key, such as "american-express", or by its
+// name from CreditCardType, such as "American Express"
+func creditCardByType(ccType string) (data.CreditCardInfo, bool) {
+	if info, ok := data.CreditCards[ccType]; ok {
+		return info, true
+	}
+
+	info, ok := data.CreditCards[strings.ReplaceAll(strings.ToLower(ccType), " ", "-")]
+	return info, ok
+}
+
 // CreditCardOptions is the options for credit card number
 type CreditCardOptions struct {
+	// Types are keys such as "american-express" or names from CreditCardType
 	Types []string `json:"types"`
 	Bins  []string `json:"bins"` // optional parameter of prepended numbers
 	Gaps  bool     `json:"gaps"`
@@ -118,7 +130,7 @@ func creditCardNumber(f *Faker, cco *CreditCardOptions) string {
 
 	// Get Card info
 	var cardInfo data.CreditCardInfo
-	if info, ok := data.CreditCards[ccType]; ok {
+	if info, ok := creditCardByType(ccType); ok {
 		cardInfo = info
 	} else {
 		ccType = randomString(f, data.CreditCardTypes)
