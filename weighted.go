@@ -2,6 +2,7 @@ package gofakeit
 
 import (
 	"errors"
+	"math"
 )
 
 // Weighted will take in an array of options and weights and return a random selection based upon its indexed weight
@@ -43,6 +44,9 @@ func weighted(f *Faker, options []any, weights []float32) (any, error) {
 	cdf := make([]float32, wl)
 	var sumOfWeights float32 = 0.0
 	for i, weight := range weights {
+		if weight < 0 || math.IsNaN(float64(weight)) || math.IsInf(float64(weight), 0) {
+			return nil, errors.New("weights must be finite and non-negative")
+		}
 		if i > 0 {
 			cdf[i] = cdf[i-1] + weight
 			sumOfWeights += weight

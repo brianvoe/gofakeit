@@ -2,6 +2,7 @@ package gofakeit
 
 import (
 	"fmt"
+	"math"
 	"testing"
 )
 
@@ -97,5 +98,19 @@ func BenchmarkWeighted(b *testing.B) {
 	Seed(11)
 	for i := 0; i < b.N; i++ {
 		Weighted(options, weights)
+	}
+}
+
+func TestWeightedInvalidWeights(t *testing.T) {
+	f := New(1)
+	for _, weights := range [][]float32{
+		{-1, 2},
+		{1, -0.5},
+		{float32(math.NaN()), 1},
+		{1, float32(math.Inf(1))},
+	} {
+		if _, err := f.Weighted([]any{"a", "b"}, weights); err == nil {
+			t.Errorf("Weighted with weights %v: expected error, got nil", weights)
+		}
 	}
 }
