@@ -328,6 +328,13 @@ func appendJavaWord(b []byte, format string, start, end int) []byte {
 	mark := len(b)
 	repeated := false
 	for i := 0; i < len(word); {
+		// ISO 8601 puts a T between the date and the time, often left unquoted
+		if word[i] == 'T' && i > 0 && word[i-1] == 'd' && i+1 < len(word) && (word[i+1] == 'H' || word[i+1] == 'h') {
+			b = append(b, 'T')
+			i++
+			continue
+		}
+
 		next := i + 1
 		for next < len(word) && word[next] == word[i] {
 			next++
