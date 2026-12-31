@@ -1,6 +1,8 @@
 package gofakeit
 
 import (
+	"slices"
+
 	"github.com/brianvoe/gofakeit/v7/data"
 )
 
@@ -19,7 +21,8 @@ func NiceColors() []string { return niceColors(GlobalFaker) }
 func (f *Faker) NiceColors() []string { return niceColors(f) }
 
 func niceColors(f *Faker) []string {
-	return data.ColorsNice[randIntRange(f, 0, len(data.ColorsNice)-1)]
+	palette := data.ColorsNice[randIntRange(f, 0, len(data.ColorsNice)-1)]
+	return slices.Clone(palette)
 }
 
 // SafeColor will generate a random safe color string
