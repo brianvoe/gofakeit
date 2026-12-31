@@ -589,6 +589,27 @@ func TestCreditCardNumber_LeadingZeroBin(t *testing.T) {
 	}
 }
 
+func TestCreditCardNumber_TypeNames(t *testing.T) {
+	// The names CreditCardType returns were not found, so the type was picked at random
+	for key, card := range data.CreditCards {
+		for seed := uint64(1); seed <= 20; seed++ {
+			want := New(seed).CreditCardNumber(&CreditCardOptions{Types: []string{key}, Gaps: true})
+			got := New(seed).CreditCardNumber(&CreditCardOptions{Types: []string{card.Display}, Gaps: true})
+			if got != want {
+				t.Fatalf("type %q with seed %d: got %q, want %q as with %q", card.Display, seed, got, want, key)
+			}
+		}
+	}
+
+	number, err := New(11).Generate("{creditcardnumber:American Express}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(number) != 15 || (number[:2] != "34" && number[:2] != "37") {
+		t.Errorf("expected an American Express number, got %q", number)
+	}
+}
+
 func TestPrice_Precision(t *testing.T) {
 	f := New(11)
 
