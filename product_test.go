@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+
+	"github.com/brianvoe/gofakeit/v7/data"
 )
 
 func ExampleProduct() {
@@ -185,6 +187,15 @@ func TestProductDescriptionReplacement(t *testing.T) {
 		desc := ProductDescription()
 		if strings.ContainsAny(desc, "{") || strings.ContainsAny(desc, "}") {
 			t.Error("Description contains { or }")
+		}
+	}
+}
+
+// The adjective can start with a vowel or a consonant, so "a" or "an" before it is often wrong
+func TestProductDescriptionArticle(t *testing.T) {
+	for _, desc := range data.Product["description"] {
+		if strings.Contains(desc, " a {adjectivedescriptive}") || strings.Contains(desc, " an {adjectivedescriptive}") {
+			t.Errorf("Description has a fixed article before a random adjective: %s", desc)
 		}
 	}
 }
