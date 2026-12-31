@@ -22,13 +22,13 @@ type XMLOptions struct {
 
 type xmlArray struct {
 	XMLName xml.Name
-	Array   []xmlMap
+	Array   []xmlRecord
 }
 
-type xmlMap struct {
+type xmlRecord struct {
 	XMLName  xml.Name
 	KeyOrder []string
-	Map      map[string]any `xml:",chardata"`
+	Values   []any // Indexed by field position because sibling elements can have the same name.
 }
 
 type xmlEntry struct {
@@ -36,46 +36,35 @@ type xmlEntry struct {
 	Value   any `xml:",chardata"`
 }
 
-func (m xmlMap) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
-	if len(m.Map) == 0 {
+func (r xmlRecord) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
+	if len(r.Values) == 0 {
 		return nil
 	}
 
-	start.Name = m.XMLName
-
-	err := e.EncodeToken(start)
-	if err != nil {
+	start.Name = r.XMLName
+	if err := e.EncodeToken(start); err != nil {
 		return err
 	}
-
-	err = xmlMapLoop(e, &m)
-	if err != nil {
-		return err
-	}
-
-	return e.EncodeToken(start.End())
-}
-
-func xmlMapLoop(e *xml.Encoder, m *xmlMap) error {
-	// Check if xmlmap has key order if not create it
-	// Get key order by order of fields array
-	if m.KeyOrder == nil {
-		m.KeyOrder = make([]string, 0, len(m.Map))
-		for k := range m.Map {
-			m.KeyOrder = append(m.KeyOrder, k)
-		}
-
-		// A map is read in a random order, sort the keys so the same seed gives the same xml
-		sort.Strings(m.KeyOrder)
-	}
-
-	for _, key := range m.KeyOrder {
-		if err := xmlEncodeValue(e, key, m.Map[key]); err != nil {
+	for i, key := range r.KeyOrder {
+		if err := xmlEncodeValue(e, key, r.Values[i]); err != nil {
 			return err
 		}
 	}
+	return e.EncodeToken(start.End())
+}
 
-	return nil
+func xmlRecordFromMap(name xml.Name, m map[string]any) xmlRecord {
+	// Nested maps have no field order. Sort the keys so the same seed gives the same XML.
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	values := make([]any, len(keys))
+	for i, key := range keys {
+		values[i] = m[key]
+	}
+	return xmlRecord{XMLName: name, KeyOrder: keys, Values: values}
 }
 
 // xmlEncodeValue writes value as an element called name. A scalar is its text, an item of a slice is
@@ -96,7 +85,7 @@ func xmlEncodeValue(e *xml.Encoder, name string, value any) error {
 
 	switch val := value.(type) {
 	case map[string]any:
-		return e.Encode(xmlMap{XMLName: start.Name, Map: val})
+		return e.Encode(xmlRecordFromMap(start.Name, val))
 	case []byte:
 		// The output of a function like json is written as its data, like the json and csv output do
 		if json.Valid(val) {
@@ -137,7 +126,7 @@ func xmlEncodeValue(e *xml.Encoder, name string, value any) error {
 		for iter.Next() {
 			m[fmt.Sprint(iter.Key().Interface())] = iter.Value().Interface()
 		}
-		return e.Encode(xmlMap{XMLName: start.Name, Map: m})
+		return e.Encode(xmlRecordFromMap(start.Name, m))
 	case reflect.Struct:
 		// Go through json so the elements get the json names of the fields
 		b, err := json.Marshal(value)
@@ -199,17 +188,16 @@ func xmlFunc(f *Faker, xo *XMLOptions) ([]byte, error) {
 	}
 
 	if xo.Type == "single" {
-		v := xmlMap{
+		v := xmlRecord{
 			XMLName:  xml.Name{Local: rootElement},
 			KeyOrder: keyOrder,
-			Map:      make(map[string]any),
+			Values:   make([]any, len(xo.Fields)),
 		}
 
-		// Loop through fields and add to them to map[string]any
-		for _, field := range xo.Fields {
+		for j, field := range xo.Fields {
 			if field.Function == "autoincrement" {
 				// Single only has one, like a json object
-				v.Map[field.Name] = 1
+				v.Values[j] = 1
 				continue
 			}
 
@@ -224,7 +212,7 @@ func xmlFunc(f *Faker, xo *XMLOptions) ([]byte, error) {
 				return nil, err
 			}
 
-			v.Map[field.Name] = value
+			v.Values[j] = value
 		}
 
 		// Marshal into bytes
@@ -249,20 +237,19 @@ func xmlFunc(f *Faker, xo *XMLOptions) ([]byte, error) {
 
 		xa := xmlArray{
 			XMLName: xml.Name{Local: rootElement},
-			Array:   make([]xmlMap, 0, xo.RowCount),
+			Array:   make([]xmlRecord, 0, xo.RowCount),
 		}
 
 		for i := 1; i <= int(xo.RowCount); i++ {
-			v := xmlMap{
+			v := xmlRecord{
 				XMLName:  xml.Name{Local: recordElement},
 				KeyOrder: keyOrder,
-				Map:      make(map[string]any),
+				Values:   make([]any, len(xo.Fields)),
 			}
 
-			// Loop through fields and add to them to map[string]any
-			for _, field := range xo.Fields {
+			for j, field := range xo.Fields {
 				if field.Function == "autoincrement" {
-					v.Map[field.Name] = i
+					v.Values[j] = i
 					continue
 				}
 
@@ -277,7 +264,7 @@ func xmlFunc(f *Faker, xo *XMLOptions) ([]byte, error) {
 					return nil, err
 				}
 
-				v.Map[field.Name] = value
+				v.Values[j] = value
 			}
 
 			xa.Array = append(xa.Array, v)
