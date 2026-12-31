@@ -2,6 +2,7 @@ package data
 
 import (
 	"fmt"
+	"mime"
 	"slices"
 	"strings"
 	"testing"
@@ -49,6 +50,14 @@ func TestListSpacing(t *testing.T) {
 					t.Errorf("%s.%s has the value %q", category, name, value)
 				}
 			}
+		}
+	}
+}
+
+func TestMimeTypes(t *testing.T) {
+	for _, value := range Files["mime_type"] {
+		if _, _, err := mime.ParseMediaType(value); err != nil {
+			t.Errorf("%q is not a valid mime type: %v", value, err)
 		}
 	}
 }
