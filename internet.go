@@ -2,6 +2,7 @@ package gofakeit
 
 import (
 	"fmt"
+	"net/netip"
 	"strconv"
 	"strings"
 
@@ -95,9 +96,8 @@ func IPv4Address() string { return ipv4Address(GlobalFaker) }
 func (f *Faker) IPv4Address() string { return ipv4Address(f) }
 
 func ipv4Address(f *Faker) string {
-	num := func() int { return f.IntN(256) }
-
-	return fmt.Sprintf("%d.%d.%d.%d", num(), num(), num(), num())
+	octet := func() byte { return byte(f.IntN(256)) }
+	return netip.AddrFrom4([4]byte{octet(), octet(), octet(), octet()}).String()
 }
 
 // IPv6Address will generate a random version 6 ip address
