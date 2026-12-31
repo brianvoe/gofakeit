@@ -671,14 +671,14 @@ func addDateTimeLookup() {
 	AddFuncLookup("weekday", Info{
 		Display:     "Weekday",
 		Category:    "datetime",
-		Description: "Day of the week excluding the weekend",
+		Description: "Name of a day of the week, Monday to Sunday",
 		Example:     "Friday",
 		Output:      "string",
 		Aliases: []string{
-			"weekday name", "business day", "work day", "monday to friday", "weekday label",
+			"weekday name", "day of the week", "day name", "monday to sunday", "weekday label",
 		},
 		Keywords: []string{
-			"day", "week", "workday", "business", "calendar", "monday", "tuesday", "wednesday", "thursday", "friday",
+			"day", "week", "calendar", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
 		},
 		Generate: func(f *Faker, m *MapParams, info *Info) (any, error) { return weekDay(f), nil },
 	})
