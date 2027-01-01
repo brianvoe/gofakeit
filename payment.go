@@ -201,14 +201,17 @@ func CreditCardExp() string { return creditCardExp(GlobalFaker) }
 // Exp date will always be a future date
 func (f *Faker) CreditCardExp() string { return creditCardExp(f) }
 
+// Read the year on each call, even if the process runs across New Year.
+var cardExpiryBaseYear = func() int { return time.Now().Year() }
+
 func creditCardExp(f *Faker) string {
 	month := strconv.Itoa(randIntRange(f, 1, 12))
 	if len(month) == 1 {
 		month = "0" + month
 	}
 
-	var currentYear = time.Now().Year() - 2000
-	return month + "/" + strconv.Itoa(randIntRange(f, currentYear+1, currentYear+10))
+	year := cardExpiryBaseYear() - 2000
+	return month + "/" + strconv.Itoa(randIntRange(f, year+1, year+10))
 }
 
 // CreditCardCvv will generate a random CVV number

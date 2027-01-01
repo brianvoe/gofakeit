@@ -6,6 +6,13 @@ import (
 	"time"
 )
 
+func init() {
+	// Seeded examples and struct tests expect the year range and card
+	// expiration dates from 2026, regardless of when the tests run.
+	currentYear = 2026
+	cardExpiryBaseYear = func() int { return currentYear }
+}
+
 func ExampleDate() {
 	Seed(11)
 	fmt.Println(Date())
