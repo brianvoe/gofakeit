@@ -221,6 +221,30 @@ func TestXMLArray(t *testing.T) {
 	}
 }
 
+func TestXMLRepeatedFieldNames(t *testing.T) {
+	fields := []Field{
+		{Name: "tag", Function: "generate", Params: MapParams{"str": {"a&b"}}},
+		{Name: "id", Function: "autoincrement"},
+		{Name: "tag", Function: "generate", Params: MapParams{"str": {"c"}}},
+	}
+	for _, tc := range []struct {
+		mode string
+		want string
+	}{
+		{"single", "<xml><tag>a&amp;b</tag><id>1</id><tag>c</tag></xml>"},
+		{"array", "<xml><record><tag>a&amp;b</tag><id>1</id><tag>c</tag></record>" +
+			"<record><tag>a&amp;b</tag><id>2</id><tag>c</tag></record></xml>"},
+	} {
+		got, err := New(11).XML(&XMLOptions{Type: tc.mode, RowCount: 2, Fields: fields})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != tc.want {
+			t.Errorf("%s: got %s, want %s", tc.mode, got, tc.want)
+		}
+	}
+}
+
 func TestXMLLookup(t *testing.T) {
 	faker := New(0)
 	info := GetFuncLookup("xml")
