@@ -10,14 +10,14 @@ func ExampleDate() {
 	Seed(11)
 	fmt.Println(Date())
 
-	// Output: 2013-11-07 04:31:13.726582492 +0000 UTC
+	// Output: 1952-11-07 04:31:13.726582492 +0000 UTC
 }
 
 func ExampleFaker_Date() {
 	f := New(11)
 	fmt.Println(f.Date())
 
-	// Output: 2013-11-07 04:31:13.726582492 +0000 UTC
+	// Output: 1952-11-07 04:31:13.726582492 +0000 UTC
 }
 
 func TestDateLookup(t *testing.T) {
@@ -279,14 +279,14 @@ func ExampleYear() {
 	Seed(11)
 	fmt.Println(Year())
 
-	// Output: 2013
+	// Output: 1952
 }
 
 func ExampleFaker_Year() {
 	f := New(11)
 	fmt.Println(f.Year())
 
-	// Output: 2013
+	// Output: 1952
 }
 
 func BenchmarkYear(b *testing.B) {

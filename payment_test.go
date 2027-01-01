@@ -106,7 +106,7 @@ func ExampleCreditCard() {
 
 	// Output: Hiper
 	// 6375992759890801
-	// 11/30
+	// 11/31
 	// 812
 }
 
@@ -120,7 +120,7 @@ func ExampleFaker_CreditCard() {
 
 	// Output: Hiper
 	// 6375992759890801
-	// 11/30
+	// 11/31
 	// 812
 }
 
@@ -264,14 +264,14 @@ func ExampleCreditCardExp() {
 	Seed(11)
 	fmt.Println(CreditCardExp())
 
-	// Output: 11/35
+	// Output: 11/36
 }
 
 func ExampleFaker_CreditCardExp() {
 	f := New(11)
 	fmt.Println(f.CreditCardExp())
 
-	// Output: 11/35
+	// Output: 11/36
 }
 
 func BenchmarkCreditCardExp(b *testing.B) {

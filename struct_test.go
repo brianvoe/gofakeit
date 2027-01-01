@@ -678,12 +678,12 @@ func TestStructToDateTime(t *testing.T) {
 		{
 			name:     "Simple",
 			observed: datetime.Simple.String(),
-			expected: "2013-11-07 04:31:13.726582492 +0000 UTC",
+			expected: "1952-11-07 04:31:13.726582492 +0000 UTC",
 		},
 		{
 			name:     "Tag",
 			observed: datetime.Tag.String(),
-			expected: "1968-12-26 21:04:44 +0000 UTC",
+			expected: "1914-12-26 21:04:44 +0000 UTC",
 		},
 		{
 			name:     "TagCustom",
@@ -708,12 +708,12 @@ func TestStructToDateTime(t *testing.T) {
 		{
 			name:     "PointerSimple",
 			observed: datetime.PointerSimple.String(),
-			expected: "1954-05-23 07:44:55.341122669 +0000 UTC",
+			expected: "1999-05-23 07:44:55.341122669 +0000 UTC",
 		},
 		{
 			name:     "PointerTag",
 			observed: datetime.PointerTag.String(),
-			expected: "1900-07-01 22:25:09 +0000 UTC",
+			expected: "1946-07-01 22:25:09 +0000 UTC",
 		},
 		{
 			name:     "PointerTagCustom",
