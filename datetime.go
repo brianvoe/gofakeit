@@ -444,7 +444,7 @@ func addDateTimeLookup() {
 		Display:     "Date",
 		Category:    "datetime",
 		Description: "Representation of a specific day, month, and year, often used for chronological reference",
-		Example:     "2006-01-02T15:04:05Z07:00",
+		Example:     "2006-01-02T15:04:05Z",
 		Output:      "string",
 		Aliases: []string{
 			"date string", "calendar date", "datetime", "timestamp", "chronological reference",
