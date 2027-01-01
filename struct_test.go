@@ -507,6 +507,34 @@ func TestStructArray(t *testing.T) {
 	}
 }
 
+func TestStructKeepsSkippedFieldsInExistingElements(t *testing.T) {
+	type row struct {
+		ID   int    `fake:"skip"`
+		Code string `fake:"-"`
+		Name string `fake:"updated"`
+	}
+	first := &row{ID: 1, Code: "one"}
+	data := struct {
+		Rows  []*row
+		Fixed [1]row
+	}{
+		Rows:  []*row{first, nil},
+		Fixed: [1]row{{ID: 2, Code: "two"}},
+	}
+	if err := New(11).Struct(&data); err != nil {
+		t.Fatal(err)
+	}
+	if data.Rows[0] != first || *first != (row{ID: 1, Code: "one", Name: "updated"}) {
+		t.Errorf("existing row = %+v, want first row updated in place", data.Rows[0])
+	}
+	if data.Rows[1] == nil || data.Rows[1].Name != "updated" {
+		t.Errorf("nil row was not populated: %+v", data.Rows[1])
+	}
+	if data.Fixed[0] != (row{ID: 2, Code: "two", Name: "updated"}) {
+		t.Errorf("fixed row lost its skipped fields: %+v", data.Fixed[0])
+	}
+}
+
 func TestStructNestedArray(t *testing.T) {
 	Seed(11)
 

@@ -335,19 +335,20 @@ func rSlice(f *Faker, t reflect.Type, v reflect.Value, tag string, format string
 	// Get the element type
 	elemT := t.Elem()
 
-	// Loop through the elements length and set based upon the index
+	// Fill existing elements in place so skipped fields and pointers survive.
+	// Only a slice that started empty needs new elements.
 	for i := 0; i < size; i++ {
-		nv := reflect.New(elemT)
-		err := r(f, elemT, nv.Elem(), tag, format, ogSize, depth+1)
-		if err != nil {
+		var elem reflect.Value
+		if elemLen != 0 {
+			elem = v.Index(i)
+		} else {
+			elem = reflect.New(elemT).Elem()
+		}
+		if err := r(f, elemT, elem, tag, format, ogSize, depth+1); err != nil {
 			return err
 		}
-
-		// If values are already set fill them up, otherwise append
-		if elemLen != 0 {
-			v.Index(i).Set(reflect.Indirect(nv))
-		} else {
-			v.Set(reflect.Append(reflect.Indirect(v), reflect.Indirect(nv)))
+		if elemLen == 0 {
+			v.Set(reflect.Append(v, elem))
 		}
 	}
 
