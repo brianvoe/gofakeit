@@ -4,6 +4,8 @@
 
 Random data generator written in go
 
+Try the functions in your browser, build test data files or use the free API at **[gofakeit.com](https://gofakeit.com)**
+
 ## Support
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/G2G0R5EJT) <a href="https://www.buymeacoffee.com/brianvoe" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" style="height: auto !important;width: auto !important;" ></a>
@@ -20,6 +22,7 @@ Random data generator written in go
 - [Struct Generator](#struct)
 - [Custom Functions](#custom-functions)
 - [Templates](#templates)
+- [Website](https://gofakeit.com) and [Free API](https://gofakeit.com/docs)
 - [Http Server](https://github.com/brianvoe/gofakeit/tree/master/cmd/gofakeitserver)
 - [Command Line Tool](https://github.com/brianvoe/gofakeit/tree/master/cmd/gofakeit)
 - Zero dependencies
