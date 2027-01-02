@@ -633,6 +633,9 @@ func rTime(f *Faker, v reflect.Value, tag string, format string) error {
 			// They are attempting to use the default date lookup
 			if tag == "{date}" {
 				timeFormat = time.RFC3339
+			} else if layout, ok := tagTimeLayout(tag); ok {
+				// The tag says which format it writes the time in
+				timeFormat = layout
 			} else {
 				// Default format of time.Now().String()
 				timeFormat = "2006-01-02 15:04:05.999999999 -0700 MST"
@@ -658,6 +661,35 @@ func rTime(f *Faker, v reflect.Value, tag string, format string) error {
 
 	v.Set(reflect.ValueOf(date(f)))
 	return nil
+}
+
+// tagTimeLayout returns the Go layout that a {date:...} or {daterange:...} tag writes its time in.
+// It is the format param of the tag, or the default of that param if the tag does not have one.
+func tagTimeLayout(tag string) (string, bool) {
+	// The function has to be the whole tag, any text around it is not part of the layout
+	if !strings.HasPrefix(tag, "{") || closingBrace(tag, 0) != len(tag)-1 {
+		return "", false
+	}
+
+	name, params := parseNameAndParamsFromTag(tag)
+	if name != "date" && name != "daterange" {
+		return "", false
+	}
+
+	info := GetFuncLookup(name)
+	if info == nil {
+		return "", false
+	}
+	mapParams, err := parseMapParams(info, params)
+	if err != nil {
+		return "", false
+	}
+	format, err := info.GetString(mapParams, "format")
+	if err != nil {
+		return "", false
+	}
+
+	return dateLayout(format), true
 }
 
 // parseStructTime parses value with format. It retries with one-or-two-digit
