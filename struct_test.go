@@ -1393,6 +1393,80 @@ func TestStructDateTimeUnpaddedFormat(t *testing.T) {
 	}
 }
 
+func TestStructDateTagWithoutFormat(t *testing.T) {
+	start := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	end := time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	// The layout is the one the tag writes its time in
+	tests := []struct {
+		tag, layout string
+		inRange     bool
+	}{
+		{tag: "{date}", layout: time.RFC3339},
+		{tag: "{date:yyyy-MM-dd}", layout: "2006-01-02"},
+		{tag: "{date:2006-01-02 15:04}", layout: "2006-01-02 15:04"},
+		{tag: "{date:ANSIC}", layout: time.ANSIC},
+		{tag: "{date:RFC1123}", layout: time.RFC1123},
+		{tag: "{date:RFC3339Nano}", layout: time.RFC3339Nano},
+		{tag: "{daterange}", layout: "2006-01-02"},
+		{tag: "{daterange:2020-01-01,2021-01-01}", layout: "2006-01-02", inRange: true},
+		{tag: "{daterange:2020-01-01,2021-01-01,yyyy-MM-dd}", layout: "2006-01-02", inRange: true},
+		{tag: "{daterange:01/01/2020,01/01/2021,dd/MM/yyyy}", layout: "02/01/2006", inRange: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.tag, func(t *testing.T) {
+			typ := reflect.StructOf([]reflect.StructField{
+				{Name: "Time", Type: reflect.TypeFor[time.Time](), Tag: reflect.StructTag(fmt.Sprintf(`fake:%q`, tt.tag))},
+				{Name: "Pointer", Type: reflect.TypeFor[*time.Time](), Tag: reflect.StructTag(fmt.Sprintf(`fake:%q`, tt.tag))},
+			})
+
+			// The same seed gives the text that each field is parsed from
+			generated, parsed := New(11), New(11)
+			for range 100 {
+				data := reflect.New(typ)
+				if err := parsed.Struct(data.Interface()); err != nil {
+					t.Fatal(err)
+				}
+
+				for i, got := range []time.Time{
+					data.Elem().Field(0).Interface().(time.Time),
+					*data.Elem().Field(1).Interface().(*time.Time),
+				} {
+					text, err := generated.Generate(tt.tag)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if got.Format(tt.layout) != text {
+						t.Fatalf("%s: got %v, want %s", typ.Field(i).Name, got, text)
+					}
+					if tt.inRange && (got.Before(start) || got.After(end)) {
+						t.Fatalf("%s: %v is not between %v and %v", typ.Field(i).Name, got, start, end)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestStructDateTagWithoutFormatInSlice(t *testing.T) {
+	type Foo struct {
+		Dates []time.Time `fake:"{daterange:2020-01-01,2021-01-01}" fakesize:"20"`
+	}
+
+	var foo Foo
+	if err := New(11).Struct(&foo); err != nil {
+		t.Fatal(err)
+	}
+	if len(foo.Dates) != 20 {
+		t.Fatalf("got %d dates, want 20", len(foo.Dates))
+	}
+	for _, date := range foo.Dates {
+		if date.Year() != 2020 && !date.Equal(time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC)) {
+			t.Fatalf("%v is not between 2020-01-01 and 2021-01-01", date)
+		}
+	}
+}
+
 func TestStructDateTimeParsingBoundaries(t *testing.T) {
 	tests := []struct {
 		name, tag, format string

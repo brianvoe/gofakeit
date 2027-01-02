@@ -192,6 +192,35 @@ func timeZoneOffset(f *Faker) float32 {
 	return float32(value)
 }
 
+// dateLayout returns the Go layout for the format param of a date. The param is the name of a
+// layout in the time package, a Java format or a Go layout. An empty one is RFC3339.
+func dateLayout(format string) string {
+	switch format {
+	case "ANSIC":
+		return time.ANSIC
+	case "UnixDate":
+		return time.UnixDate
+	case "RubyDate":
+		return time.RubyDate
+	case "RFC822":
+		return time.RFC822
+	case "RFC822Z":
+		return time.RFC822Z
+	case "RFC850":
+		return time.RFC850
+	case "RFC1123":
+		return time.RFC1123
+	case "RFC1123Z":
+		return time.RFC1123Z
+	case "RFC3339", "":
+		return time.RFC3339
+	case "RFC3339Nano":
+		return time.RFC3339Nano
+	default:
+		return javaDateTimeFormatToGolangFormat(format)
+	}
+}
+
 // javaToGoTimeTokens are Java date tokens mapped to Go layouts, longest first.
 // Single letters are matched only when they are not part of a word, so Go text
 // such as January, Monday, and PM is left alone.
@@ -468,34 +497,7 @@ func addDateTimeLookup() {
 				return nil, err
 			}
 
-			switch format {
-			case "ANSIC":
-				return f.Date().Format(time.ANSIC), nil
-			case "UnixDate":
-				return f.Date().Format(time.UnixDate), nil
-			case "RubyDate":
-				return f.Date().Format(time.RubyDate), nil
-			case "RFC822":
-				return f.Date().Format(time.RFC822), nil
-			case "RFC822Z":
-				return f.Date().Format(time.RFC822Z), nil
-			case "RFC850":
-				return f.Date().Format(time.RFC850), nil
-			case "RFC1123":
-				return f.Date().Format(time.RFC1123), nil
-			case "RFC1123Z":
-				return f.Date().Format(time.RFC1123Z), nil
-			case "RFC3339":
-				return f.Date().Format(time.RFC3339), nil
-			case "RFC3339Nano":
-				return f.Date().Format(time.RFC3339Nano), nil
-			default:
-				if format == "" {
-					return f.Date().Format(time.RFC3339), nil
-				}
-
-				return f.Date().Format(javaDateTimeFormatToGolangFormat(format)), nil
-			}
+			return f.Date().Format(dateLayout(format)), nil
 		},
 	})
 
